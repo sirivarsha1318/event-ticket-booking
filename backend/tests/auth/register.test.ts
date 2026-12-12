@@ -39,4 +39,25 @@ describe('POST /api/auth/register', () => {
     expect(saved).not.toBeNull();
     expect(saved?.id).toBe(res.body.user.id);
   });
+
+  it('returns 409 when the email is already registered', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+
+    const res = await request(app).post('/api/auth/register').send(validUser);
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe('An account with this email already exists');
+  });
+
+  it('treats emails with different capitalisation or surrounding spaces as the same', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validUser, email: '  Test.User@EXAMPLE.com  ' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe('An account with this email already exists');
+    expect(await prisma.user.count()).toBe(1);
+  });
 });
