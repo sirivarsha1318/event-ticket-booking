@@ -2,7 +2,7 @@ import { prisma } from '../../lib/prisma';
 import { clock } from '../../lib/clock';
 import { ConflictError } from '../../lib/errors';
 import { isUniqueConstraintError } from '../../lib/prisma-errors';
-import type { Event } from '../../generated/prisma/client';
+import type { Event, Prisma } from '../../generated/prisma/client';
 import type { CreateEventInput } from './events.schemas';
 
 /** An event as sent to clients: price as a plain number instead of a Decimal. */
@@ -60,13 +60,19 @@ export interface SearchEventsFilters {
   q?: string;
 }
 
-/** Searches upcoming events. q is a partial, case-insensitive match on the name. */
+/** Partial, case-insensitive match of q against name OR venue OR city. */
+function textSearch(q: string): Prisma.EventWhereInput {
+  const contains = { contains: q, mode: 'insensitive' as const };
+  return { OR: [{ name: contains }, { venue: contains }, { city: contains }] };
+}
+
+/** Searches upcoming events. Every filter given must match (AND). */
 export async function searchEvents(filters: SearchEventsFilters): Promise<EventResponse[]> {
+  const conditions: Prisma.EventWhereInput[] = [{ startsAt: { gt: clock.now() } }];
+  if (filters.q) conditions.push(textSearch(filters.q));
+
   const events = await prisma.event.findMany({
-    where: {
-      startsAt: { gt: clock.now() },
-      ...(filters.q ? { name: { contains: filters.q, mode: 'insensitive' as const } } : {}),
-    },
+    where: { AND: conditions },
     orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
   });
 
