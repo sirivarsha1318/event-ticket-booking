@@ -1,4 +1,5 @@
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
 import { resetDatabase } from '../helpers/db';
@@ -44,5 +45,19 @@ describe('Authentication on protected routes', () => {
       expect(res.status).toBe(401);
       expect(res.body.message).toBe('Invalid or expired token');
     });
+  });
+
+  it('returns 401 when the token is correctly signed but expired', async () => {
+    const oneMinuteAgo = Math.floor(Date.now() / 1000) - 60;
+    const expired = jwt.sign(
+      { role: 'USER', exp: oneMinuteAgo },
+      process.env.JWT_SECRET as string,
+      { subject: 'some-user-id' },
+    );
+
+    const res = await request(app).get('/api/events').set('Authorization', `Bearer ${expired}`);
+
+    expect(res.status).toBe(401);
+    expect(res.body.message).toBe('Invalid or expired token');
   });
 });
