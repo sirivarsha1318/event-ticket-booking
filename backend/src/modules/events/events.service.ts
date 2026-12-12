@@ -62,6 +62,8 @@ export interface SearchEventsFilters {
   category?: Event['category'];
   from?: Date;
   to?: Date;
+  minPrice?: number;
+  maxPrice?: number;
 }
 
 /** Partial, case-insensitive match of q against name OR venue OR city. */
@@ -78,6 +80,9 @@ export async function searchEvents(filters: SearchEventsFilters): Promise<EventR
   if (filters.category) conditions.push({ category: filters.category });
   if (filters.from) conditions.push({ startsAt: { gte: filters.from } });
   if (filters.to) conditions.push({ startsAt: { lte: filters.to } });
+  // Compare with undefined, not truthiness: 0 is a valid price bound.
+  if (filters.minPrice !== undefined) conditions.push({ price: { gte: filters.minPrice } });
+  if (filters.maxPrice !== undefined) conditions.push({ price: { lte: filters.maxPrice } });
 
   const events = await prisma.event.findMany({
     where: { AND: conditions },
