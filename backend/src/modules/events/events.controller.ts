@@ -43,3 +43,9 @@ export async function getEvent(req: Request<{ id: string }>, res: Response): Pro
   const event = await eventsService.getEvent(req.params.id);
   res.status(200).json({ event });
 }
+
+/** GET /api/events/smart-search?q=comedy in london under $50 */
+export async function smartSearch(_req: Request, res: Response): Promise<void> {
+  const { q } = res.locals.query as { q: string };
+  res.status(200).json(await eventsService.smartSearch(q));
+}

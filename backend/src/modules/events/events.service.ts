@@ -3,7 +3,8 @@ import { clock } from '../../lib/clock';
 import { ConflictError, NotFoundError } from '../../lib/errors';
 import { isUniqueConstraintError } from '../../lib/prisma-errors';
 import type { Event, Prisma } from '../../generated/prisma/client';
-import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.schemas';
+import { searchEventsQuerySchema, type CreateEventInput, type SearchEventsQuery, type UpdateEventInput } from './events.schemas';
+import { parseSmartQuery, type SmartFilters } from './smart-search';
 
 /** An event as sent to clients: price as a plain number instead of a Decimal. */
 export type EventResponse = Omit<Event, 'price'> & { price: number };
@@ -153,4 +154,15 @@ export async function addSeats(id: string, seats: number): Promise<EventResponse
 /** One event by id (past events included). */
 export async function getEvent(id: string): Promise<EventResponse> {
   return toEventResponse(await findEventOrThrow(id));
+}
+
+/**
+ * Plain-English search: understands the sentence, then runs the normal search
+ * with those filters (so all search rules, like upcoming-only, still apply).
+ */
+export async function smartSearch(text: string): Promise<{ interpreted: SmartFilters; events: EventResponse[] }> {
+  const interpreted = parseSmartQuery(text, clock.now());
+  const asQueryString = Object.fromEntries(Object.entries(interpreted).map(([k, v]) => [k, String(v)]));
+  const events = await searchEvents(searchEventsQuerySchema.parse(asQueryString));
+  return { interpreted, events };
 }

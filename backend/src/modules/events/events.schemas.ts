@@ -123,3 +123,8 @@ export const searchEventsQuerySchema = z
   );
 
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
+
+/** Rules for GET /api/events/smart-search. */
+export const smartSearchQuerySchema = z.object({
+  q: z.preprocess((v) => (typeof v === 'string' ? v : ''), z.string().trim().max(200, 'Search is too long')),
+});
