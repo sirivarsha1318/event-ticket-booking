@@ -2,6 +2,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
 import { resetDatabase } from '../helpers/db';
+import { signToken } from '../../src/lib/jwt';
 
 describe('Authentication on protected routes', () => {
   const app = createApp();
@@ -19,5 +20,29 @@ describe('Authentication on protected routes', () => {
 
     expect(res.status).toBe(401);
     expect(res.body.message).toBe('Authentication required');
+  });
+
+  describe('invalid token', () => {
+    it('returns 401 when the token payload was altered after signing', async () => {
+      const token = signToken({ sub: 'some-user-id', role: 'USER' });
+      const [header, payload, signature] = token.split('.');
+
+      // Change role to ADMIN but keep the original signature.
+      const claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
+      const forgedPayload = Buffer.from(JSON.stringify({ ...claims, role: 'ADMIN' })).toString('base64url');
+      const tampered = [header, forgedPayload, signature].join('.');
+
+      const res = await request(app).get('/api/events').set('Authorization', `Bearer ${tampered}`);
+
+      expect(res.status).toBe(401);
+      expect(res.body.message).toBe('Invalid or expired token');
+    });
+
+    it('returns 401 when the token is not a JWT at all', async () => {
+      const res = await request(app).get('/api/events').set('Authorization', 'Bearer not-a-real-token');
+
+      expect(res.status).toBe(401);
+      expect(res.body.message).toBe('Invalid or expired token');
+    });
   });
 });
