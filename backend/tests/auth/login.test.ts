@@ -63,4 +63,33 @@ describe('POST /api/auth/login', () => {
       expect(res.body.token).toBeUndefined();
     });
   });
+
+  it('ignores capitalisation and surrounding spaces in the email', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: '  Test.User@EXAMPLE.com  ', password: registeredUser.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.email).toBe(registeredUser.email);
+  });
+
+  describe('missing fields', () => {
+    it('returns 400 when the email is missing', async () => {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ password: registeredUser.password });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Email is required');
+    });
+
+    it('returns 400 when the password is missing', async () => {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: registeredUser.email });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Password is required');
+    });
+  });
 });
