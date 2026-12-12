@@ -1,16 +1,168 @@
-# Event Ticket Booking System
+# Queue: Event Ticket Booking System
 
-A full-stack event ticket booking app built test-first (TDD) for the Incubyte assessment.
+A full-stack event ticket booking app built test-first for the Incubyte TDD kata.
+Users browse and search upcoming events, book tickets and cancel bookings; admins
+create, edit and delete events and add seats. The UI follows my own Figma design ("Queue").
 
-- **Backend:** Node.js, TypeScript, Express, PostgreSQL (Prisma), JWT auth, Jest + Supertest
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS
+| Layer | Stack |
+|---|---|
+| Backend | Node.js, TypeScript, Express 5, Prisma 7, PostgreSQL (Neon), JWT, zod |
+| Backend tests | Jest, Supertest (against a real test database) |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router 7 |
+| Frontend tests | Vitest, React Testing Library |
 
-> Work in progress. Setup instructions, screenshots, test report and the "My AI Usage" section will be added as the project develops.
+## Features
+
+- **Auth:** register and log in (bcrypt-hashed passwords, JWT), roles `USER` / `ADMIN`.
+- **Events:** list upcoming events (`startsAt > now`), search by name, venue or city, city, category, date range and price range, sort by date or price.
+- **Bookings:** book N tickets (seats decrease), list my bookings, cancel my booking (seats return).
+- **Admin:** create, update and delete events and add seats.
+- **UI:** Welcome, Log in and Sign up, featured carousel with animated transitions, Discover grid, Search with filters, Book tickets, "You're going!" ticket, My tickets (Upcoming and Past tabs, cancel confirmation), and admin screens.
+
+### Business rules (all covered by tests)
+
+- Event codes are unique, compared case-insensitively (stored trimmed and uppercase).
+- Tickets must be a whole number ≥ 1 and ≤ seats available. Invalid requests are rejected and seats do not change.
+- Events that have started (`startsAt <= now`) cannot be booked.
+- Each booking stores the user, the event, the tickets, `totalPrice` (price at booking time × tickets), `bookedAt` and a status (`CONFIRMED` / `CANCELLED`).
+- Only the booking's owner can cancel it (admins included), only before the event starts, and only once. Cancelling returns the seats.
+- Booking and cancelling run in **database transactions with conditional updates**, so concurrent requests can never oversell seats or return them twice (tested with two simultaneous bookings for the last seat).
+- Deleting an event that has bookings is blocked (409), to preserve booking history.
+
+## API
+
+All endpoints except auth require `Authorization: Bearer <token>`. Errors are returned as `{ "message": "..." }`.
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/auth/register` | public |
+| POST | `/api/auth/login` | public |
+| GET | `/api/events` | user |
+| GET | `/api/events/search?q=&city=&category=&from=&to=&minPrice=&maxPrice=&sort=date\|price` | user |
+| GET | `/api/events/:id` | user |
+| POST | `/api/events` | admin |
+| PUT | `/api/events/:id` | admin |
+| DELETE | `/api/events/:id` | admin |
+| POST | `/api/events/:id/add-seats` `{ "seats": 50 }` | admin |
+| POST | `/api/events/:id/book` `{ "tickets": 2 }` | user |
+| GET | `/api/bookings/me` | user |
+| POST | `/api/bookings/:id/cancel` | owner |
+
+Date-only search values (`YYYY-MM-DD`) are read in **UTC**: `from` is the start of that day and `to` is the end of that day, so the whole selected day is included.
+
+## Running locally
+
+**Requirements:** Node.js 20 or newer and a PostgreSQL database. I used two free [Neon](https://neon.tech) databases, one for development and one for tests.
+
+### 1. Backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env      # then fill in the values below
+npx prisma migrate deploy # create the tables
+npm run db:seed           # admin, demo user and sample events
+npm run dev               # http://localhost:4000
+```
+
+`backend/.env`:
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | API port (default 4000) |
+| `DATABASE_URL` | Pooled connection used by the app |
+| `DIRECT_DATABASE_URL` | Direct connection used by Prisma migrations |
+| `TEST_DATABASE_URL` / `TEST_DIRECT_DATABASE_URL` | Separate database for the test suite (it is wiped between tests) |
+| `JWT_SECRET` | Secret used to sign tokens (`openssl rand -hex 32`) |
+
+Seeded accounts:
+
+- **Admin:** `admin@queue.dev` / `Admin@12345`
+- **User:** `demo@queue.dev` / `Demo@12345`
+
+All seeded artists, events and venues are fictional.
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env      # VITE_API_URL=http://localhost:4000/api
+npm run dev               # http://localhost:5173
+```
+
+## Tests
+
+```bash
+cd backend && npm test             # applies migrations to the test DB, then runs Jest
+cd backend && npm run test:coverage
+cd frontend && npm test            # Vitest
+```
+
+- **Backend:** 138 tests across auth, route protection, events (create, list, search, update, delete, add seats) and bookings (book, my bookings, cancel). They run against a real PostgreSQL test database, not mocks. Time-dependent rules use an injectable `clock.now()` so "now" can be fixed in tests.
+- **Frontend:** 10 tests for the UI rules: the Book button is disabled with "Sold out" or "Event ended", and Cancel only shows for confirmed, upcoming bookings.
+
+**Latest run:** backend **138/138 passing, 95.3% statement and 95.6% line coverage**, and frontend **10/10 passing**. See [docs/test-report.md](docs/test-report.md) for the full output.
+
+### TDD workflow
+
+The git history follows **red → green** (and refactor where needed): every feature starts with a `test(...)` commit that fails, followed by a `feat(...)` commit that makes it pass. Some guard tests passed immediately because earlier code already covered them; for those I deliberately broke the code to prove each test could fail, and noted that in the commit message. For the later backend features I used [`backend/scripts/tdd-cycle.sh`](backend/scripts/tdd-cycle.sh), which hides the new source code, **checks that the tests fail**, commits the tests, restores the code, **checks that everything passes**, and commits the implementation.
 
 ## Project structure
 
 ```
-backend/   REST API
-frontend/  React single-page app
-prompts/   AI chat history (unedited exports)
+backend/
+  prisma/            schema, migrations, seed
+  src/
+    lib/             prisma client, jwt, errors, clock, validation helpers
+    middleware/      requireAuth / requireAdmin, zod body and query validation, error handler
+    modules/         auth, events, bookings (routes → controller → service)
+  tests/             Jest + Supertest suites and helpers
+frontend/
+  src/
+    lib/             API client, shared rules (bookingBlockReason, canCancel), formatting
+    auth/            AuthContext (token + user)
+    components/      design-system primitives, layout, event card and art
+    pages/           Welcome, Auth, Featured carousel, Discover, Search, Book, Confirmation, My tickets, admin
+prompts/             AI chat history (unedited exports)
 ```
+
+## Design decisions
+
+- **Layered backend:** routes → controller (HTTP) → service (business rules) → Prisma. Validation lives in zod schemas, and errors are typed (`ValidationError`, `ConflictError`, `NotFoundError`…) and mapped to HTTP by one middleware.
+- **Money** is stored as `Decimal(10,2)` and returned to clients as JSON numbers.
+- **Upcoming** means `startsAt > now`. An event starting exactly now counts as started, for both listing and booking.
+- **Generic login error** ("Invalid email or password") so accounts cannot be discovered.
+- **Unknown request fields are stripped,** so clients cannot set `id` or `createdAt` (mass assignment).
+- **No real people's photos:** the UI draws "artist art" placeholders in the Figma style, and admins can set an `imageUrl` per event.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Welcome](docs/screenshots/welcome.png) | ![Featured carousel](docs/screenshots/featured.png) |
+| ![Discover](docs/screenshots/discover.png) | ![Book tickets](docs/screenshots/book.png) |
+| ![My tickets](docs/screenshots/my-tickets.png) | ![Admin](docs/screenshots/admin.png) |
+
+## My AI Usage
+
+### Tools I used
+
+- **Claude** (Anthropic), in the Claude desktop app (Cowork), connected to my project folder, my Figma file and my Neon account.
+
+### How I used it
+
+<!-- TODO (Varsha): rewrite this section in your own words and add specifics. -->
+
+- **Planning:** summarising the assessment brief, comparing it with my Figma design and finding conflicts (ticket tiers, a service fee and a payment step that the spec doesn't allow). I then changed my Figma design to fit the spec.
+- **Test cases:** I wrote the rules and edge cases for each feature in plain English (for example, boundary values and case-insensitive codes), and Claude turned them into Jest and Supertest tests.
+- **Implementation:** Claude wrote the implementation for each red test, and I reviewed and ran every step before committing.
+- **Debugging and tooling:** TypeScript 7 breaking ts-jest (pinned to v6), Prisma 7 configuration, and the Neon database setup.
+- **Verification:** mutation checks that deliberately break code to prove guard tests can fail.
+- **Frontend:** translating my Figma components (tokens, buttons, chips, cards, carousel) into React and Tailwind.
+
+### Reflection
+
+<!-- TODO (Varsha): your honest reflection. What sped you up, what you had to correct, what you'd do differently. -->
+
+Every commit where AI helped includes a `Co-authored-by` trailer. The full, unedited chat history is in [`prompts/`](prompts/).
