@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+/* Design tokens from the Queue Figma file (Components frame) */
+@theme {
+  --color-mint: #cbf2ec;   /* primary accent: active chips, primary buttons */
+  --color-ink: #101d20;    /* text on mint */
+  --color-muted: #d9e3e4;  /* secondary text */
+  --color-dim: #9faaae;    /* tertiary text, placeholders */
+  --color-text: #f8fbfa;   /* main text */
+  --color-glass: #0c0e14;  /* app background */
+
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-glass text-text font-sans antialiased;
+}
