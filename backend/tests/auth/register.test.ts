@@ -102,4 +102,19 @@ describe('POST /api/auth/register', () => {
       expect(await prisma.user.count()).toBe(0);
     });
   });
+
+  describe('email format', () => {
+    it.each(['not-an-email', 'missing-at.example.com', 'user@', '@example.com', 'user@example'])(
+      'returns 400 for the invalid email "%s"',
+      async (email) => {
+        const res = await request(app)
+          .post('/api/auth/register')
+          .send({ ...validUser, email });
+
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe('Please enter a valid email address');
+        expect(await prisma.user.count()).toBe(0);
+      },
+    );
+  });
 });
