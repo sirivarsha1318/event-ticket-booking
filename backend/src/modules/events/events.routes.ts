@@ -5,6 +5,7 @@ import {
   addSeats,
   createEvent,
   deleteEvent,
+  getEvent,
   listEvents,
   searchEvents,
   updateEvent,
@@ -25,6 +26,7 @@ eventsRouter.use(requireAuth);
 eventsRouter.get('/', listEvents);
 // Must stay above any '/:id' route, or 'search' would be treated as an id.
 eventsRouter.get('/search', validateQuery(searchEventsQuerySchema), searchEvents);
+eventsRouter.get('/:id', getEvent);
 
 eventsRouter.post('/', requireAdmin, validateBody(createEventSchema), createEvent);
 eventsRouter.put('/:id', requireAdmin, validateBody(updateEventSchema), updateEvent);

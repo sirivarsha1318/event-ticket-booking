@@ -149,3 +149,8 @@ export async function addSeats(id: string, seats: number): Promise<EventResponse
   });
   return toEventResponse(event);
 }
+
+/** One event by id (past events included). */
+export async function getEvent(id: string): Promise<EventResponse> {
+  return toEventResponse(await findEventOrThrow(id));
+}
