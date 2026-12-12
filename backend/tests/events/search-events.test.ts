@@ -43,5 +43,17 @@ describe('GET /api/events/search', () => {
       expect(res.status).toBe(200);
       expect(ids(res.body.events)).toEqual([weeknd.id]);
     });
+
+    it('matches the term against name, venue and city (OR) and skips events where it appears nowhere', async () => {
+      const inName = await insertEvent({ name: 'Garden Party', venue: 'Hall A', city: 'Paris', startsAt: daysFromNow(1) });
+      const inVenue = await insertEvent({ name: 'Jazz Night', venue: 'Madison Square GARDEN', city: 'New York', startsAt: daysFromNow(2) });
+      const inCity = await insertEvent({ name: 'Rock Fest', venue: 'Arena', city: 'Garden Grove', startsAt: daysFromNow(3) });
+      await insertEvent({ name: 'Comedy Hour', venue: 'Club 9', city: 'London', startsAt: daysFromNow(4) });
+
+      const res = await search({ q: 'garden' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([inName.id, inVenue.id, inCity.id]);
+    });
   });
 });
