@@ -10,7 +10,7 @@ const requiredText = (label: string) =>
 /** Rules for POST /api/auth/register. */
 export const registerSchema = z.object({
   name: requiredText('Name'),
-  email: requiredText('Email'),
+  email: requiredText('Email').email('Please enter a valid email address'),
   password: z.string({ error: 'Password is required' }).min(1, 'Password is required'),
 });
 
