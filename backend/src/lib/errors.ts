@@ -18,3 +18,10 @@ export class ConflictError extends AppError {
     super(409, message);
   }
 }
+
+/** 400: the request body is missing data or has invalid values. */
+export class ValidationError extends AppError {
+  constructor(message: string) {
+    super(400, message);
+  }
+}

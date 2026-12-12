@@ -1,12 +1,7 @@
 import { prisma } from '../../lib/prisma';
 import { ConflictError } from '../../lib/errors';
 import { hashPassword } from './password';
-
-export interface RegisterInput {
-  name: string;
-  email: string;
-  password: string;
-}
+import { RegisterInput } from './auth.schemas';
 
 /** The user fields that are safe to send to clients. */
 export interface PublicUser {
