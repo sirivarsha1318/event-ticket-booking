@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma';
 import { ConflictError } from '../../lib/errors';
-import { hashPassword } from './password';
+import { signToken, UserRole } from '../../lib/jwt';
+import { hashPassword, verifyPassword } from './password';
 import { RegisterInput } from './auth.schemas';
 
 /** The user fields that are safe to send to clients. */
@@ -45,4 +46,24 @@ export async function registerUser(input: RegisterInput): Promise<PublicUser> {
     }
     throw err;
   }
+}
+
+export interface LoginResult {
+  token: string;
+  user: PublicUser & { role: UserRole };
+}
+
+/** Checks the credentials and returns a signed token with the user's public fields. */
+export async function loginUser(email: string, password: string): Promise<LoginResult> {
+  const user = await prisma.user.findUnique({ where: { email: normaliseEmail(email) } });
+
+  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    // Temporary: the next test turns this into a proper 401 response.
+    throw new Error('Login failed');
+  }
+
+  return {
+    token: signToken({ sub: user.id, role: user.role }),
+    user: { id: user.id, name: user.name, email: user.email, role: user.role },
+  };
 }
