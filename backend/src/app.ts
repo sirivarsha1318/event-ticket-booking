@@ -1,0 +1,19 @@
+import express, { Application } from 'express';
+import cors from 'cors';
+
+/**
+ * Builds the Express application without starting a server,
+ * so tests can exercise it directly with Supertest.
+ */
+export function createApp(): Application {
+  const app = express();
+
+  app.use(cors());
+  app.use(express.json());
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
+  return app;
+}
