@@ -62,4 +62,56 @@ describe('POST /api/events', () => {
     expect(saved.startsAt.toISOString()).toBe(input.startsAt);
     expect(saved.price.toNumber()).toBe(input.price);
   });
+
+  describe('duplicate event codes', () => {
+    async function createOriginal(token: string) {
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send(validEventInput());
+      return prisma.event.findUniqueOrThrow({ where: { id: res.body.event.id } });
+    }
+
+    it('returns 409 when the code already exists and leaves the original unchanged', async () => {
+      const { token } = await createUserWithToken('ADMIN');
+      const original = await createOriginal(token);
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...validEventInput(), name: 'A different event' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.message).toBe('An event with this code already exists');
+      expect(await prisma.event.count()).toBe(1);
+      expect(await prisma.event.findUniqueOrThrow({ where: { id: original.id } })).toEqual(original);
+    });
+
+    it('treats codes as case-insensitive and ignores surrounding spaces', async () => {
+      const { token } = await createUserWithToken('ADMIN');
+      const original = await createOriginal(token);
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...validEventInput(), code: '  evt-001 ' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.message).toBe('An event with this code already exists');
+      expect(await prisma.event.count()).toBe(1);
+      expect(await prisma.event.findUniqueOrThrow({ where: { id: original.id } })).toEqual(original);
+    });
+
+    it('stores new codes trimmed and in uppercase', async () => {
+      const { token } = await createUserWithToken('ADMIN');
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...validEventInput(), code: '  evt-002 ' });
+
+      expect(res.status).toBe(201);
+      expect(res.body.event.code).toBe('EVT-002');
+    });
+  });
 });
