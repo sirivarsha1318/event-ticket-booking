@@ -238,4 +238,77 @@ describe('GET /api/events/search', () => {
       expect(res.body.events[0]).toMatchObject({ id: soldOut.id, seatsAvailable: 0 });
     });
   });
+
+  describe('invalid parameters', () => {
+    it.each([
+      [{ category: 'OPERA' }, 'Category must be one of: CONCERT, CONFERENCE, FESTIVAL, COMEDY, SPORTS, THEATRE'],
+      [{ sort: 'popularity' }, 'Sort must be one of: date, price'],
+      [{ from: 'not-a-date' }, 'From date must be a valid date'],
+      [{ to: '2030-13-01' }, 'To date must be a valid date'],
+      [{ from: '2030-03-20', to: '2030-03-10' }, 'From date cannot be after To date'],
+      [{ minPrice: 'abc' }, 'Min price must be a number'],
+      [{ maxPrice: 'abc' }, 'Max price must be a number'],
+      [{ minPrice: '-1' }, 'Min price cannot be negative'],
+      [{ maxPrice: '-5' }, 'Max price cannot be negative'],
+      [{ minPrice: '100', maxPrice: '50' }, 'Min price cannot be greater than max price'],
+    ])('returns 400 for %p', async (query, message) => {
+      const res = await search(query as Record<string, string>);
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe(message);
+    });
+  });
+
+  describe('sorting', () => {
+    // Price order and date order deliberately differ.
+    async function seed() {
+      const a = await insertEvent({ code: 'A', price: 100, startsAt: daysFromNow(1) });
+      const c = await insertEvent({ code: 'C', price: 20, startsAt: daysFromNow(2) });
+      const b = await insertEvent({ code: 'B', price: 20, startsAt: daysFromNow(3) });
+      const d = await insertEvent({ code: 'D', price: 50, startsAt: daysFromNow(4) });
+      return { a, b, c, d };
+    }
+
+    it('sorts soonest first when sort is omitted', async () => {
+      const { a, b, c, d } = await seed();
+      const res = await search({});
+      expect(ids(res.body.events)).toEqual([a.id, c.id, b.id, d.id]);
+    });
+
+    it('sorts soonest first for sort=date', async () => {
+      const { a, b, c, d } = await seed();
+      const res = await search({ sort: 'date' });
+      expect(ids(res.body.events)).toEqual([a.id, c.id, b.id, d.id]);
+    });
+
+    it('sorts cheapest first for sort=price, breaking ties by start time', async () => {
+      const { a, b, c, d } = await seed();
+      const res = await search({ sort: 'price' });
+      expect(ids(res.body.events)).toEqual([c.id, b.id, d.id, a.id]);
+    });
+  });
+
+  describe('response contract', () => {
+    it('returns 200 with { events: [] } when nothing matches', async () => {
+      await insertEvent({ name: 'The Weeknd', startsAt: daysFromNow(1) });
+
+      const res = await search({ q: 'no-such-event' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ events: [] });
+    });
+
+    it('returns the same upcoming results as GET /api/events when no filters are given', async () => {
+      await insertEvent({ startsAt: daysFromNow(2), price: 49.5 });
+      await insertEvent({ startsAt: daysFromNow(1), seatsAvailable: 0 });
+      await insertEvent({ startsAt: daysFromNow(-1) });
+
+      const searched = await search({});
+      const listed = await request(app).get('/api/events').set('Authorization', `Bearer ${token}`);
+
+      expect(searched.status).toBe(200);
+      expect(searched.body).toEqual(listed.body);
+      expect(searched.body.events).toHaveLength(2);
+    });
+  });
 });
