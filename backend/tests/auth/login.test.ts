@@ -41,4 +41,26 @@ describe('POST /api/auth/login', () => {
     expect(payload.sub).toBe(res.body.user.id);
     expect(payload.role).toBe('USER');
   });
+
+  describe('invalid credentials', () => {
+    it('returns 401 when the password is wrong', async () => {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: registeredUser.email, password: 'wrong-password' });
+
+      expect(res.status).toBe(401);
+      expect(res.body.message).toBe('Invalid email or password');
+      expect(res.body.token).toBeUndefined();
+    });
+
+    it('returns the same 401 when the email is not registered, so accounts cannot be discovered', async () => {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'nobody@example.com', password: registeredUser.password });
+
+      expect(res.status).toBe(401);
+      expect(res.body.message).toBe('Invalid email or password');
+      expect(res.body.token).toBeUndefined();
+    });
+  });
 });
