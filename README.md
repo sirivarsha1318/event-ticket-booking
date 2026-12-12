@@ -151,10 +151,11 @@ prompts/             AI chat history (unedited exports)
 
 The demo shows the poster-to-ticket flow, then two browser sessions racing for the **last seat**: one gets the ticket, and the other sees the sold-out screen.
 
-## Screenshots
 
-| | |
-|---|---|
+
+
+https://github.com/user-attachments/assets/b501a918-b054-47ae-b591-3b181e2fc7b1
+
 | **Welcome** ![Welcome](docs/screenshots/welcome.png) | **Featured carousel** ![Featured carousel](docs/screenshots/featured.png) |
 | **Discover** ![Discover](docs/screenshots/discover.png) | **Smart search + calendar** ![Search](docs/screenshots/search.png) |
 | **Book tickets (poster)** ![Book tickets](docs/screenshots/book.png) | **Choose your seats** ![Seats](docs/screenshots/seats.png) |
