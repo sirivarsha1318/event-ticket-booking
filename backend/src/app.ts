@@ -1,5 +1,6 @@
 import express, { Application } from 'express';
 import cors from 'cors';
+import { authRouter } from './modules/auth/auth.routes';
 
 /**
  * Builds the Express application without starting a server,
@@ -14,6 +15,8 @@ export function createApp(): Application {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use('/api/auth', authRouter);
 
   return app;
 }
