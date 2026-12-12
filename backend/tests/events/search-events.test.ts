@@ -179,4 +179,63 @@ describe('GET /api/events/search', () => {
       expect(ids(res.body.events)).toEqual([free.id, paid.id]);
     });
   });
+
+  describe('combined filters', () => {
+    it('returns only the event that matches every filter at once', async () => {
+      const match = {
+        name: 'Summer Concert',
+        venue: 'Madison Square Garden',
+        city: 'New York',
+        category: 'CONCERT' as const,
+        startsAt: new Date('2030-03-15T20:00:00.000Z'),
+        price: 75,
+      };
+      const fullMatch = await insertEvent({ ...match, code: 'MATCH' });
+
+      // Each fixture breaks exactly one filter.
+      await insertEvent({ ...match, code: 'NO-TEXT', venue: 'Barclays Center' });
+      await insertEvent({ ...match, code: 'WRONG-CITY', city: 'Boston' });
+      await insertEvent({ ...match, code: 'WRONG-CATEGORY', category: 'COMEDY' });
+      await insertEvent({ ...match, code: 'TOO-EARLY', startsAt: new Date('2030-03-09T20:00:00.000Z') });
+      await insertEvent({ ...match, code: 'TOO-LATE', startsAt: new Date('2030-03-21T20:00:00.000Z') });
+      await insertEvent({ ...match, code: 'TOO-CHEAP', price: 49.99 });
+      await insertEvent({ ...match, code: 'TOO-EXPENSIVE', price: 100.01 });
+
+      const res = await search({
+        q: 'garden',
+        city: 'new york',
+        category: 'CONCERT',
+        from: '2030-03-10',
+        to: '2030-03-20',
+        minPrice: '50',
+        maxPrice: '100',
+      });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([fullMatch.id]);
+    });
+  });
+
+  describe('upcoming only', () => {
+    it('excludes matching events that started before or exactly at now, even inside the date range', async () => {
+      await insertEvent({ code: 'STARTED', name: 'Garden Gig', startsAt: new Date(NOW.getTime() - 1) });
+      await insertEvent({ code: 'STARTS-NOW', name: 'Garden Gig', startsAt: NOW });
+      const future = await insertEvent({ code: 'FUTURE', name: 'Garden Gig', startsAt: new Date(NOW.getTime() + 1) });
+
+      const res = await search({ q: 'garden', from: '2029-12-01', to: '2030-01-31' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([future.id]);
+    });
+
+    it('keeps a matching future sold-out event visible', async () => {
+      const soldOut = await insertEvent({ name: 'Garden Gig', seatsAvailable: 0, startsAt: daysFromNow(5) });
+
+      const res = await search({ q: 'garden' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.events).toHaveLength(1);
+      expect(res.body.events[0]).toMatchObject({ id: soldOut.id, seatsAvailable: 0 });
+    });
+  });
 });
