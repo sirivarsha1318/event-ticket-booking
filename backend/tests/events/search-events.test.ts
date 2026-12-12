@@ -80,4 +80,56 @@ describe('GET /api/events/search', () => {
       expect(ids(res.body.events)).toEqual([comedy.id]);
     });
   });
+
+  describe('date bounds (from / to)', () => {
+    const FROM = new Date('2030-03-10T18:00:00.000Z');
+    const TO = new Date('2030-03-20T18:00:00.000Z');
+    const shift = (date: Date, ms: number) => new Date(date.getTime() + ms);
+
+    it('includes events exactly at from and to and excludes those just outside', async () => {
+      await insertEvent({ code: 'BEFORE', startsAt: shift(FROM, -1) });
+      const atFrom = await insertEvent({ code: 'AT-FROM', startsAt: FROM });
+      const atTo = await insertEvent({ code: 'AT-TO', startsAt: TO });
+      await insertEvent({ code: 'AFTER', startsAt: shift(TO, 1) });
+
+      const res = await search({ from: FROM.toISOString(), to: TO.toISOString() });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([atFrom.id, atTo.id]);
+    });
+
+    it('applies from on its own', async () => {
+      await insertEvent({ code: 'BEFORE', startsAt: shift(FROM, -1) });
+      const atFrom = await insertEvent({ code: 'AT-FROM', startsAt: FROM });
+      const later = await insertEvent({ code: 'LATER', startsAt: shift(TO, 1) });
+
+      const res = await search({ from: FROM.toISOString() });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([atFrom.id, later.id]);
+    });
+
+    it('applies to on its own', async () => {
+      const earlier = await insertEvent({ code: 'EARLIER', startsAt: shift(FROM, -1) });
+      const atTo = await insertEvent({ code: 'AT-TO', startsAt: TO });
+      await insertEvent({ code: 'AFTER', startsAt: shift(TO, 1) });
+
+      const res = await search({ to: TO.toISOString() });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([earlier.id, atTo.id]);
+    });
+
+    it('treats date-only values as whole UTC days, so to includes the entire selected day', async () => {
+      await insertEvent({ code: 'DAY-BEFORE', startsAt: new Date('2030-03-12T23:59:59.999Z') });
+      const startOfDay = await insertEvent({ code: 'START', startsAt: new Date('2030-03-13T00:00:00.000Z') });
+      const endOfDay = await insertEvent({ code: 'END', startsAt: new Date('2030-03-13T23:59:59.999Z') });
+      await insertEvent({ code: 'DAY-AFTER', startsAt: new Date('2030-03-14T00:00:00.000Z') });
+
+      const res = await search({ from: '2030-03-13', to: '2030-03-13' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([startOfDay.id, endOfDay.id]);
+    });
+  });
 });
