@@ -1,9 +1,50 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import { RequireAdmin, RequireAuth } from './components/RequireAuth';
+import { AuthPage } from './pages/AuthPage';
+import { DiscoverPage } from './pages/DiscoverPage';
+import { FeaturedPage } from './pages/FeaturedPage';
+import { WelcomePage } from './pages/WelcomePage';
+import { SearchPage } from './pages/SearchPage';
+import { BookPage } from './pages/BookPage';
+import { BookingConfirmedPage } from './pages/BookingConfirmedPage';
+import { MyTicketsPage } from './pages/MyTicketsPage';
+import { ManageEventsPage } from './pages/admin/ManageEventsPage';
+import { EventFormPage } from './pages/admin/EventFormPage';
+
 function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-neutral-950 text-white">
-      <h1 className="text-3xl font-bold">Queue — Event Ticket Booking</h1>
-    </main>
-  )
+    <Routes>
+      <Route path="/welcome" element={<WelcomePage />} />
+      <Route path="/login" element={<AuthPage mode="login" />} />
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <FeaturedPage />
+          </RequireAuth>
+        }
+      />
+      <Route path="/signup" element={<AuthPage mode="signup" />} />
+      <Route
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
+        <Route path="discover" element={<DiscoverPage />} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="events/:id" element={<BookPage />} />
+        <Route path="booking-confirmed" element={<BookingConfirmedPage />} />
+        <Route path="my-tickets" element={<MyTicketsPage />} />
+        <Route path="admin/events" element={<RequireAdmin><ManageEventsPage /></RequireAdmin>} />
+        <Route path="admin/events/new" element={<RequireAdmin><EventFormPage mode="add" /></RequireAdmin>} />
+        <Route path="admin/events/:id/edit" element={<RequireAdmin><EventFormPage mode="edit" /></RequireAdmin>} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
 
-export default App
+export default App;

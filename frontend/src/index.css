@@ -7,11 +7,29 @@
   --color-muted: #d9e3e4;  /* secondary text */
   --color-dim: #9faaae;    /* tertiary text, placeholders */
   --color-text: #f8fbfa;   /* main text */
-  --color-glass: #0c0e14;  /* app background */
+  --color-glass: #0c0e14;  /* glass surfaces */
+  --color-panel: #101119;  /* main rounded panel */
+  --color-peach: #f5b08f;  /* admin link, warning text */
+  --color-orange: #e8642f;
+  --color-teal: #3fa3a3;
+  --color-error: #ff7b72;
 
   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  @apply bg-glass text-text font-sans antialiased;
+  @apply bg-black text-text font-sans antialiased;
+}
+
+/* ---- Featured carousel transitions (0.7s, ease-in-out) ---- */
+@keyframes slide-exit-forward { to { transform: translate(-60%, 60%) scale(0.85); opacity: 0; } }
+@keyframes slide-enter-forward { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slide-exit-back { to { transform: translateY(100%); opacity: 0; } }
+@keyframes slide-enter-back { from { transform: translate(-60%, 60%) scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.slide-exit-forward { animation: slide-exit-forward 0.7s ease-in-out forwards; }
+.slide-enter-forward { animation: slide-enter-forward 0.7s ease-in-out both; }
+.slide-exit-back { animation: slide-exit-back 0.7s ease-in-out forwards; }
+.slide-enter-back { animation: slide-enter-back 0.7s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .slide-exit-forward, .slide-enter-forward, .slide-exit-back, .slide-enter-back { animation-duration: 0.01s; }
 }
