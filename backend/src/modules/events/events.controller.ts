@@ -13,9 +13,20 @@ export async function createEvent(req: Request, res: Response): Promise<void> {
   res.status(201).json({ event });
 }
 
-/** GET /api/events/search */
+/** Reads a single string query parameter, ignoring arrays and other shapes. */
+function queryString(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+/**
+ * GET /api/events/search
+ * Query parameters are not validated yet; the invalid-parameter tests add that.
+ */
 export async function searchEvents(req: Request, res: Response): Promise<void> {
-  const q = typeof req.query.q === 'string' ? req.query.q : undefined;
-  const events = await eventsService.searchEvents({ q });
+  const events = await eventsService.searchEvents({
+    q: queryString(req.query.q),
+    city: queryString(req.query.city),
+    category: queryString(req.query.category) as eventsService.SearchEventsFilters['category'],
+  });
   res.status(200).json({ events });
 }
