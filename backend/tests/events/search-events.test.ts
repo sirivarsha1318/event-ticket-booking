@@ -56,4 +56,28 @@ describe('GET /api/events/search', () => {
       expect(ids(res.body.events)).toEqual([inName.id, inVenue.id, inCity.id]);
     });
   });
+
+  describe('location and category', () => {
+    it('filters by exact city name, ignoring case', async () => {
+      const la = await insertEvent({ city: 'Los Angeles', startsAt: daysFromNow(1) });
+      await insertEvent({ city: 'East Los Angeles', startsAt: daysFromNow(2) });
+      await insertEvent({ city: 'London', startsAt: daysFromNow(3) });
+
+      const res = await search({ city: 'los angeles' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([la.id]);
+    });
+
+    it('filters by one exact category', async () => {
+      const comedy = await insertEvent({ category: 'COMEDY', startsAt: daysFromNow(1) });
+      await insertEvent({ category: 'CONCERT', startsAt: daysFromNow(2) });
+      await insertEvent({ category: 'CONFERENCE', startsAt: daysFromNow(3) });
+
+      const res = await search({ category: 'COMEDY' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([comedy.id]);
+    });
+  });
 });
