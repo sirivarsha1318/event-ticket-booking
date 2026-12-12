@@ -15,6 +15,8 @@ import {
   searchEventsQuerySchema,
   updateEventSchema,
 } from './events.schemas';
+import { bookTickets } from '../bookings/bookings.controller';
+import { bookTicketsSchema } from '../bookings/bookings.schemas';
 
 export const eventsRouter = Router();
 
@@ -28,3 +30,6 @@ eventsRouter.post('/', requireAdmin, validateBody(createEventSchema), createEven
 eventsRouter.put('/:id', requireAdmin, validateBody(updateEventSchema), updateEvent);
 eventsRouter.delete('/:id', requireAdmin, deleteEvent);
 eventsRouter.post('/:id/add-seats', requireAdmin, validateBody(addSeatsSchema), addSeats);
+
+// Any signed-in user (including admins) can book.
+eventsRouter.post('/:id/book', validateBody(bookTicketsSchema), bookTickets);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requiredText } from '../../lib/validation';
+import { requiredNumber, requiredText } from '../../lib/validation';
 import { parseDateBound } from '../../lib/dates';
 
 export const EVENT_CATEGORIES = [
@@ -10,13 +10,6 @@ export const EVENT_CATEGORIES = [
   'SPORTS',
   'THEATRE',
 ] as const;
-
-/** A number field with separate messages for "missing" and "not a number". */
-const requiredNumber = (label: string) =>
-  z.number({
-    error: (issue) =>
-      issue.input === undefined ? `${label} is required` : `${label} must be a number`,
-  });
 
 /** Allows prices like 49.99 but not 10.555 (tolerates floating-point noise). */
 const hasAtMostTwoDecimals = (value: number) =>
