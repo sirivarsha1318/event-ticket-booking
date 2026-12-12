@@ -1,4 +1,6 @@
 import { prisma } from '../../lib/prisma';
+import { ConflictError } from '../../lib/errors';
+import { isUniqueConstraintError } from '../../lib/prisma-errors';
 import type { Event } from '../../generated/prisma/client';
 
 /** Fields an admin supplies when creating an event. */
@@ -25,11 +27,32 @@ export function toEventResponse(event: Event): EventResponse {
   return { ...event, price: event.price.toNumber() };
 }
 
+const DUPLICATE_CODE_MESSAGE = 'An event with this code already exists';
+
+/** Event codes are stored trimmed and uppercase, so comparisons ignore case and spaces. */
+export function normaliseEventCode(code: string): string {
+  return code.trim().toUpperCase();
+}
+
 /** Saves a new event and returns it in API shape. */
 export async function createEvent(input: CreateEventInput): Promise<EventResponse> {
-  const event = await prisma.event.create({
-    data: { ...input, startsAt: new Date(input.startsAt) },
-  });
+  const code = normaliseEventCode(input.code);
 
-  return toEventResponse(event);
+  const existing = await prisma.event.findUnique({ where: { code } });
+  if (existing) {
+    throw new ConflictError(DUPLICATE_CODE_MESSAGE);
+  }
+
+  try {
+    const event = await prisma.event.create({
+      data: { ...input, code, startsAt: new Date(input.startsAt) },
+    });
+    return toEventResponse(event);
+  } catch (err) {
+    // Two admins creating the same code at the same moment: the database catches it.
+    if (isUniqueConstraintError(err)) {
+      throw new ConflictError(DUPLICATE_CODE_MESSAGE);
+    }
+    throw err;
+  }
 }

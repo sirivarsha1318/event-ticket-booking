@@ -1,5 +1,6 @@
 import { prisma } from '../../lib/prisma';
 import { ConflictError, UnauthorizedError } from '../../lib/errors';
+import { isUniqueConstraintError } from '../../lib/prisma-errors';
 import { signToken, UserRole } from '../../lib/jwt';
 import { hashPassword, verifyPassword } from './password';
 import { RegisterInput } from './auth.schemas';
@@ -18,11 +19,6 @@ const INVALID_CREDENTIALS_MESSAGE = 'Invalid email or password';
 /** Emails are compared case-insensitively and without surrounding spaces. */
 export function normaliseEmail(email: string): string {
   return email.trim().toLowerCase();
-}
-
-/** Prisma error code for a unique-constraint violation. */
-function isUniqueConstraintError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2002';
 }
 
 /** Creates a new user with a hashed password and returns its public fields. */
