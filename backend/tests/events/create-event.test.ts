@@ -140,4 +140,66 @@ describe('POST /api/events', () => {
       expect(await prisma.event.count()).toBe(0);
     });
   });
+
+  describe('invalid values', () => {
+    it.each([
+      ['category', 'OPERA', 'Category must be one of: CONCERT, CONFERENCE, FESTIVAL, COMEDY, SPORTS, THEATRE'],
+      ['startsAt', 'not-a-date', 'Start date and time must be a valid date'],
+      ['startsAt', '2027-13-45T20:00:00Z', 'Start date and time must be a valid date'],
+      ['price', -1, 'Price cannot be negative'],
+      ['price', 10.555, 'Price can have at most 2 decimal places'],
+      ['price', '89', 'Price must be a number'],
+      ['seatsAvailable', -1, 'Seats available cannot be negative'],
+      ['seatsAvailable', 2.5, 'Seats available must be a whole number'],
+      ['seatsAvailable', '240', 'Seats available must be a number'],
+    ])('returns 400 when %s is %p', async (field, value, message) => {
+      const { token } = await createUserWithToken('ADMIN');
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...validEventInput(), [field]: value });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe(message);
+      expect(await prisma.event.count()).toBe(0);
+    });
+
+    it.each([
+      ['code', 'Event code is required'],
+      ['name', 'Name is required'],
+      ['startsAt', 'Start date and time is required'],
+      ['venue', 'Venue is required'],
+      ['city', 'City is required'],
+    ])('returns 400 when %s contains only spaces', async (field, message) => {
+      const { token } = await createUserWithToken('ADMIN');
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...validEventInput(), [field]: '   ' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe(message);
+      expect(await prisma.event.count()).toBe(0);
+    });
+  });
+
+  describe('accepted boundary values', () => {
+    it.each([
+      ['a sold-out event', { seatsAvailable: 0 }],
+      ['a free event', { price: 0 }],
+      ['a price with two decimal places', { price: 49.99 }],
+    ])('returns 201 for %s', async (_label, override) => {
+      const { token } = await createUserWithToken('ADMIN');
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...validEventInput(), ...override });
+
+      expect(res.status).toBe(201);
+      expect(res.body.event).toMatchObject(override);
+    });
+  });
 });
