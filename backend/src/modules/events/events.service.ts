@@ -43,10 +43,14 @@ export async function createEvent(input: CreateEventInput): Promise<EventRespons
   }
 }
 
-/** Events that have not started yet ("upcoming" means startsAt is strictly after now). */
+/**
+ * Events that have not started yet ("upcoming" means startsAt is strictly after now),
+ * soonest first. id breaks ties so events at the same time keep a stable order.
+ */
 export async function listUpcomingEvents(): Promise<EventResponse[]> {
   const events = await prisma.event.findMany({
     where: { startsAt: { gt: clock.now() } },
+    orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
   });
 
   return events.map(toEventResponse);
