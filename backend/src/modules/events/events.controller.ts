@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { parseDateBound } from '../../lib/dates';
 import * as eventsService from './events.service';
 
 /** GET /api/events */
@@ -18,6 +19,10 @@ function queryString(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
+function optionalDate(value: string | undefined, edge: 'start' | 'end'): Date | undefined {
+  return value ? parseDateBound(value, edge) : undefined;
+}
+
 /**
  * GET /api/events/search
  * Query parameters are not validated yet; the invalid-parameter tests add that.
@@ -27,6 +32,8 @@ export async function searchEvents(req: Request, res: Response): Promise<void> {
     q: queryString(req.query.q),
     city: queryString(req.query.city),
     category: queryString(req.query.category) as eventsService.SearchEventsFilters['category'],
+    from: optionalDate(queryString(req.query.from), 'start'),
+    to: optionalDate(queryString(req.query.to), 'end'),
   });
   res.status(200).json({ events });
 }

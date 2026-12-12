@@ -60,6 +60,8 @@ export interface SearchEventsFilters {
   q?: string;
   city?: string;
   category?: Event['category'];
+  from?: Date;
+  to?: Date;
 }
 
 /** Partial, case-insensitive match of q against name OR venue OR city. */
@@ -74,6 +76,8 @@ export async function searchEvents(filters: SearchEventsFilters): Promise<EventR
   if (filters.q) conditions.push(textSearch(filters.q));
   if (filters.city) conditions.push({ city: { equals: filters.city, mode: 'insensitive' } });
   if (filters.category) conditions.push({ category: filters.category });
+  if (filters.from) conditions.push({ startsAt: { gte: filters.from } });
+  if (filters.to) conditions.push({ startsAt: { lte: filters.to } });
 
   const events = await prisma.event.findMany({
     where: { AND: conditions },
