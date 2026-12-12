@@ -1,0 +1,47 @@
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { clock } from '../../src/lib/clock';
+import { prisma } from '../../src/lib/prisma';
+import { resetDatabase } from '../helpers/db';
+import { createUserWithToken } from '../helpers/auth';
+import { insertEvent } from '../helpers/events';
+
+/** Fixed "now" for every test in this file. */
+const NOW = new Date('2030-01-01T12:00:00.000Z');
+const daysFromNow = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000);
+const ids = (events: { id: string }[]) => events.map((e) => e.id);
+
+describe('GET /api/events/search', () => {
+  const app = createApp();
+  let token: string;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    jest.spyOn(clock, 'now').mockReturnValue(NOW);
+    ({ token } = await createUserWithToken('USER'));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  /** Calls the search endpoint as a signed-in user with the given query string. */
+  const search = (query: Record<string, string>) =>
+    request(app).get('/api/events/search').query(query).set('Authorization', `Bearer ${token}`);
+
+  describe('text search (q)', () => {
+    it('finds an event by a partial, case-insensitive match on its name', async () => {
+      const weeknd = await insertEvent({ name: 'The Weeknd', startsAt: daysFromNow(10) });
+      await insertEvent({ name: 'Taylor Swift', startsAt: daysFromNow(12) });
+
+      const res = await search({ q: 'weeknd' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([weeknd.id]);
+    });
+  });
+});
