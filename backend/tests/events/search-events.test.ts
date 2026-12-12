@@ -132,4 +132,51 @@ describe('GET /api/events/search', () => {
       expect(ids(res.body.events)).toEqual([startOfDay.id, endOfDay.id]);
     });
   });
+
+  describe('price bounds (minPrice / maxPrice)', () => {
+    it('includes events priced exactly at minPrice and maxPrice and excludes those outside', async () => {
+      await insertEvent({ price: 49.99, startsAt: daysFromNow(1) });
+      const atMin = await insertEvent({ price: 50, startsAt: daysFromNow(2) });
+      const atMax = await insertEvent({ price: 100, startsAt: daysFromNow(3) });
+      await insertEvent({ price: 100.01, startsAt: daysFromNow(4) });
+
+      const res = await search({ minPrice: '50', maxPrice: '100' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([atMin.id, atMax.id]);
+    });
+
+    it('applies minPrice on its own', async () => {
+      await insertEvent({ price: 49.99, startsAt: daysFromNow(1) });
+      const atMin = await insertEvent({ price: 50, startsAt: daysFromNow(2) });
+      const expensive = await insertEvent({ price: 1900, startsAt: daysFromNow(3) });
+
+      const res = await search({ minPrice: '50' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([atMin.id, expensive.id]);
+    });
+
+    it('applies maxPrice on its own', async () => {
+      const free = await insertEvent({ price: 0, startsAt: daysFromNow(1) });
+      const atMax = await insertEvent({ price: 100, startsAt: daysFromNow(2) });
+      await insertEvent({ price: 100.01, startsAt: daysFromNow(3) });
+
+      const res = await search({ maxPrice: '100' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([free.id, atMax.id]);
+    });
+
+    it('treats minPrice=0 as a real bound that includes free events', async () => {
+      const free = await insertEvent({ price: 0, startsAt: daysFromNow(1) });
+      const paid = await insertEvent({ price: 25, startsAt: daysFromNow(2) });
+      await insertEvent({ price: 30, startsAt: daysFromNow(3) });
+
+      const res = await search({ minPrice: '0', maxPrice: '25' });
+
+      expect(res.status).toBe(200);
+      expect(ids(res.body.events)).toEqual([free.id, paid.id]);
+    });
+  });
 });
