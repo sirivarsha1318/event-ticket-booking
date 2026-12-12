@@ -17,3 +17,19 @@ export function validateBody(schema: z.ZodType) {
     next();
   };
 }
+
+/**
+ * Validates req.query against a zod schema.
+ * Express 5 makes req.query read-only, so the cleaned values are
+ * stored in res.locals.query for the controller.
+ */
+export function validateQuery(schema: z.ZodType) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      throw new ValidationError(result.error.issues[0].message);
+    }
+    res.locals.query = result.data;
+    next();
+  };
+}

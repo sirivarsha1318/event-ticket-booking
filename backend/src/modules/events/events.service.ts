@@ -3,7 +3,7 @@ import { clock } from '../../lib/clock';
 import { ConflictError } from '../../lib/errors';
 import { isUniqueConstraintError } from '../../lib/prisma-errors';
 import type { Event, Prisma } from '../../generated/prisma/client';
-import type { CreateEventInput } from './events.schemas';
+import type { CreateEventInput, SearchEventsQuery } from './events.schemas';
 
 /** An event as sent to clients: price as a plain number instead of a Decimal. */
 export type EventResponse = Omit<Event, 'price'> & { price: number };
@@ -50,21 +50,16 @@ export async function createEvent(input: CreateEventInput): Promise<EventRespons
 export async function listUpcomingEvents(): Promise<EventResponse[]> {
   const events = await prisma.event.findMany({
     where: { startsAt: { gt: clock.now() } },
-    orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+    orderBy: BY_DATE,
   });
 
   return events.map(toEventResponse);
 }
 
-export interface SearchEventsFilters {
-  q?: string;
-  city?: string;
-  category?: Event['category'];
-  from?: Date;
-  to?: Date;
-  minPrice?: number;
-  maxPrice?: number;
-}
+/** Soonest first; id keeps the order stable for events at the same time. */
+const BY_DATE: Prisma.EventOrderByWithRelationInput[] = [{ startsAt: 'asc' }, { id: 'asc' }];
+/** Cheapest first; ties broken by start time, then id. */
+const BY_PRICE: Prisma.EventOrderByWithRelationInput[] = [{ price: 'asc' }, ...BY_DATE];
 
 /** Partial, case-insensitive match of q against name OR venue OR city. */
 function textSearch(q: string): Prisma.EventWhereInput {
@@ -73,7 +68,7 @@ function textSearch(q: string): Prisma.EventWhereInput {
 }
 
 /** Searches upcoming events. Every filter given must match (AND). */
-export async function searchEvents(filters: SearchEventsFilters): Promise<EventResponse[]> {
+export async function searchEvents(filters: SearchEventsQuery): Promise<EventResponse[]> {
   const conditions: Prisma.EventWhereInput[] = [{ startsAt: { gt: clock.now() } }];
   if (filters.q) conditions.push(textSearch(filters.q));
   if (filters.city) conditions.push({ city: { equals: filters.city, mode: 'insensitive' } });
@@ -86,7 +81,7 @@ export async function searchEvents(filters: SearchEventsFilters): Promise<EventR
 
   const events = await prisma.event.findMany({
     where: { AND: conditions },
-    orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+    orderBy: filters.sort === 'price' ? BY_PRICE : BY_DATE,
   });
 
   return events.map(toEventResponse);
