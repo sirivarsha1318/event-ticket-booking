@@ -1,6 +1,7 @@
 import express, { Application } from 'express';
 import cors from 'cors';
 import { authRouter } from './modules/auth/auth.routes';
+import { errorHandler } from './middleware/error-handler';
 
 /**
  * Builds the Express application without starting a server,
@@ -17,6 +18,9 @@ export function createApp(): Application {
   });
 
   app.use('/api/auth', authRouter);
+
+  // Must be registered last so it catches errors from every route.
+  app.use(errorHandler);
 
   return app;
 }

@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma';
+import { ConflictError } from '../../lib/errors';
 import { hashPassword } from './password';
 
 export interface RegisterInput {
@@ -14,12 +15,39 @@ export interface PublicUser {
   email: string;
 }
 
+const DUPLICATE_EMAIL_MESSAGE = 'An account with this email already exists';
+
+/** Emails are compared case-insensitively and without surrounding spaces. */
+export function normaliseEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+/** Prisma error code for a unique-constraint violation. */
+function isUniqueConstraintError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2002';
+}
+
 /** Creates a new user with a hashed password and returns its public fields. */
 export async function registerUser(input: RegisterInput): Promise<PublicUser> {
+  const email = normaliseEmail(input.email);
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    throw new ConflictError(DUPLICATE_EMAIL_MESSAGE);
+  }
+
   const passwordHash = await hashPassword(input.password);
 
-  return prisma.user.create({
-    data: { name: input.name, email: input.email, passwordHash },
-    select: { id: true, name: true, email: true },
-  });
+  try {
+    return await prisma.user.create({
+      data: { name: input.name, email, passwordHash },
+      select: { id: true, name: true, email: true },
+    });
+  } catch (err) {
+    // Two sign-ups with the same email at the same moment: the database catches it.
+    if (isUniqueConstraintError(err)) {
+      throw new ConflictError(DUPLICATE_EMAIL_MESSAGE);
+    }
+    throw err;
+  }
 }
