@@ -60,4 +60,46 @@ describe('POST /api/auth/register', () => {
     expect(res.body.message).toBe('An account with this email already exists');
     expect(await prisma.user.count()).toBe(1);
   });
+
+  describe('missing fields', () => {
+    it('returns 400 when the name is missing', async () => {
+      const { name, ...withoutName } = validUser;
+
+      const res = await request(app).post('/api/auth/register').send(withoutName);
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Name is required');
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    it('returns 400 when the name contains only spaces', async () => {
+      const res = await request(app)
+        .post('/api/auth/register')
+        .send({ ...validUser, name: '   ' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Name is required');
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    it('returns 400 when the email is missing', async () => {
+      const { email, ...withoutEmail } = validUser;
+
+      const res = await request(app).post('/api/auth/register').send(withoutEmail);
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Email is required');
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    it('returns 400 when the password is missing', async () => {
+      const { password, ...withoutPassword } = validUser;
+
+      const res = await request(app).post('/api/auth/register').send(withoutPassword);
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Password is required');
+      expect(await prisma.user.count()).toBe(0);
+    });
+  });
 });
