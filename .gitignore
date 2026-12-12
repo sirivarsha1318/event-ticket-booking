@@ -10,3 +10,11 @@ coverage/
 
 # Prisma generated client
 backend/src/generated/
+
+# Claude data export files (private, never commit)
+manifest-*.json
+conversations*.json
+conversations-*.zip
+light_metadata-*.zip
+projects-*.zip
+memories-*.zip
