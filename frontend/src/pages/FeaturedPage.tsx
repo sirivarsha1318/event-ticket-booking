@@ -6,6 +6,8 @@ import { formatPrice } from '../lib/format';
 import { bookingBlockReason } from '../lib/rules';
 import { Logo } from '../components/Logo';
 import { EventArt } from '../components/EventArt';
+import { artTransitionName } from '../lib/palette';
+import { navigateWithTransition } from '../lib/transition';
 import { Badge, Button, EmptyState, ErrorText, Spinner, cx } from '../components/ui';
 
 const TRANSITION_MS = 700;
@@ -93,7 +95,7 @@ export function FeaturedPage() {
             key={`in-${current.id}-${index}`}
             event={current}
             className={transition ? (transition.direction === 'forward' ? 'slide-enter-forward' : 'slide-enter-back') : ''}
-            onBook={() => navigate(`/events/${current.id}`)}
+            onBook={() => navigateWithTransition(navigate, `/events/${current.id}`, { state: { event: current } })}
           />
         )}
 
@@ -164,7 +166,7 @@ function Slide({ event, className, onBook }: { event: EventItem; className?: str
   return (
     <div className={cx('absolute inset-0', className)} aria-hidden={!onBook}>
       <div className="absolute inset-0">
-        <EventArt event={event} />
+        <EventArt event={event} transitionName={onBook ? artTransitionName(event.id) : undefined} />
       </div>
       {/* Darkens photos at the bottom so the name tag and buttons stay readable */}
       {event.imageUrl && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/30" />}

@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../lib/api';
+import { api, type SmartFilters } from '../lib/api';
 import { CATEGORIES, type EventItem } from '../lib/types';
 import { formatCategory, formatDate, formatPrice, formatTime } from '../lib/format';
 import { bookingBlockReason, FEW_SEATS_LEFT } from '../lib/rules';
 import { EventArt } from '../components/EventArt';
+import { EventCalendar } from '../components/EventCalendar';
 import { Badge, Button, Card, Chip, EmptyState, ErrorText, Field, Input, Spinner } from '../components/ui';
 
-const FILTER_KEYS = ['q', 'city', 'category', 'from', 'to', 'minPrice', 'maxPrice', 'sort'] as const;
+const FILTER_KEYS = ['q', 'city', 'category', 'from', 'to', 'minPrice', 'maxPrice', 'sort', 'asked'] as const;
 type Filters = Partial<Record<(typeof FILTER_KEYS)[number], string>>;
 
 export function SearchPage() {
@@ -17,12 +18,39 @@ export function SearchPage() {
   const [draft, setDraft] = useState<Filters>(applied);
   const [events, setEvents] = useState<EventItem[] | null>(null);
   const [error, setError] = useState('');
+  const [eventDates, setEventDates] = useState<Set<string>>(new Set());
+
+  // Days that have upcoming events, for the calendar dots (UTC days, like the API).
+  useEffect(() => {
+    api
+      .listEvents()
+      .then(({ events: all }) => setEventDates(new Set(all.map((e) => e.startsAt.slice(0, 10)))))
+      .catch(() => undefined);
+  }, []);
+
+  // Smart search: ?smart=<sentence> is converted into the regular filters below.
+  const smart = params.get('smart');
+  const asked = params.get('asked');
+  useEffect(() => {
+    if (!smart) return;
+    api
+      .smartSearch(smart)
+      .then(({ interpreted }) => {
+        const next: Record<string, string> = { asked: smart };
+        Object.entries(interpreted).forEach(([k, v]) => v !== undefined && (next[k] = String(v)));
+        setDraft(next as Filters);
+        setParams(next, { replace: true });
+      })
+      .catch((err) => setError(err.message));
+  }, [smart, setParams]);
 
   const paramsKey = params.toString();
   useEffect(() => {
+    if (smart) return; // wait until the sentence has been turned into filters
     setEvents(null);
     setError('');
     const current = Object.fromEntries(new URLSearchParams(paramsKey));
+    delete current.asked;
     api
       .searchEvents(current)
       .then((res) => setEvents(res.events))
@@ -30,18 +58,18 @@ export function SearchPage() {
         setError(err.message);
         setEvents([]);
       });
-  }, [paramsKey]);
+  }, [paramsKey, smart]);
 
   const update = (key: keyof Filters, value: string) => setDraft((d) => ({ ...d, [key]: value || undefined }));
 
   function apply(next: Filters) {
-    const clean = Object.fromEntries(Object.entries(next).filter(([, v]) => v)) as Record<string, string>;
+    const clean = Object.fromEntries(Object.entries(next).filter(([k, v]) => v && k !== 'asked')) as Record<string, string>;
     setParams(clean);
   }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    apply(draft);
+    apply({ ...draft });
   }
 
   function clearFilters() {
@@ -55,7 +83,7 @@ export function SearchPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h1 className="text-3xl font-semibold">{applied.q ? `Results for “${applied.q}”` : 'All upcoming events'}</h1>
+          <h1 className="text-3xl font-semibold">{applied.asked ? `Results for “${applied.asked}”` : applied.q ? `Results for “${applied.q}”` : "All upcoming events"}</h1>
           {events && <p className="mt-1 text-sm text-dim">{events.length} events found</p>}
         </div>
         <div className="flex items-center gap-2 text-xs text-dim">
@@ -68,6 +96,8 @@ export function SearchPage() {
         </div>
       </div>
 
+      {asked && <SmartBanner sentence={asked} filters={applied as SmartFilters} />}
+
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         <form onSubmit={onSubmit}>
           <Card className="space-y-5 p-5">
@@ -76,7 +106,18 @@ export function SearchPage() {
               <Input value={draft.q ?? ''} onChange={(e) => update('q', e.target.value)} placeholder="Name, venue or city" />
             </Field>
             <div>
-              <p className="mb-2 text-xs text-muted">Date range</p>
+              <p className="mb-2 text-xs text-muted">Pick a day</p>
+              <EventCalendar
+                eventDates={eventDates}
+                selected={applied.from && applied.from === applied.to ? applied.from : undefined}
+                onPick={(date) => {
+                  setDraft((d) => ({ ...d, from: date, to: date }));
+                  apply({ ...applied, asked: undefined, from: date, to: date });
+                }}
+              />
+            </div>
+            <div>
+              <p className="mb-2 text-xs text-muted">Or a date range</p>
               <div className="grid grid-cols-2 gap-2">
                 <Field label="From">
                   <Input type="date" value={draft.from ?? ''} onChange={(e) => update('from', e.target.value)} />
@@ -153,6 +194,27 @@ export function SearchPage() {
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Shows how a plain-English search was understood, e.g. Comedy · london · up to $50. */
+function SmartBanner({ sentence, filters }: { sentence: string; filters: SmartFilters }) {
+  const parts: string[] = [];
+  if (filters.category) parts.push(formatCategory(filters.category));
+  if (filters.city) parts.push(`in ${filters.city}`);
+  if (filters.minPrice !== undefined && filters.maxPrice !== undefined) parts.push(`${formatPrice(Number(filters.minPrice))}–${formatPrice(Number(filters.maxPrice))}`);
+  else if (filters.maxPrice !== undefined) parts.push(Number(filters.maxPrice) === 0 ? 'free' : `up to ${formatPrice(Number(filters.maxPrice))}`);
+  else if (filters.minPrice !== undefined) parts.push(`from ${formatPrice(Number(filters.minPrice))}`);
+  if (filters.from && filters.to) parts.push(filters.from === filters.to ? filters.from : `${filters.from} → ${filters.to}`);
+  if (filters.q) parts.push(`“${filters.q}”`);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-[28px] border border-mint/30 bg-mint/5 px-5 py-4 text-sm">
+      <span className="font-semibold text-mint">✦ Smart search</span>
+      <span className="text-muted">“{sentence}”</span>
+      <span className="text-dim">→</span>
+      {parts.length ? parts.map((p) => <span key={p} className="rounded-full bg-white/10 px-3 py-1 text-text">{p}</span>) : <span className="text-dim">all upcoming events</span>}
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { CATEGORIES, type Category, type EventItem } from '../lib/types';
 import { formatPrice, formatTime } from '../lib/format';
 import { bookingBlockReason } from '../lib/rules';
 import { EventArt } from '../components/EventArt';
+import { artTransitionName } from '../lib/palette';
+import { navigateWithTransition } from '../lib/transition';
 import { EventCard } from '../components/EventCard';
 import { Button, Chip, EmptyState, ErrorText, SearchField, Spinner } from '../components/ui';
 
@@ -28,7 +30,7 @@ export function DiscoverPage() {
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
-    navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+    navigate(`/search?smart=${encodeURIComponent(query.trim())}`);
   }
 
   return (
@@ -39,7 +41,7 @@ export function DiscoverPage() {
           <p className="text-base text-muted">Tickets for concerts, festivals, comedy and more</p>
         </div>
         <form onSubmit={onSearch} className="w-full md:w-[420px]">
-          <SearchField aria-label="Search events" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, venue or category" />
+          <SearchField aria-label="Search events" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try “comedy in London under $50 this weekend”" />
         </form>
       </div>
 
@@ -71,14 +73,14 @@ export function DiscoverPage() {
               {formatCardDateShort(featured.startsAt)} · {formatTime(featured.startsAt)} · {featured.venue}, {featured.city}
             </p>
             <div className="flex items-center gap-5 pt-1">
-              <Button size="lg" disabled={!!bookingBlockReason(featured)} onClick={() => navigate(`/events/${featured.id}`)}>
+              <Button size="lg" disabled={!!bookingBlockReason(featured)} onClick={() => navigateWithTransition(navigate, `/events/${featured.id}`, { state: { event: featured } })}>
                 {bookingBlockReason(featured) ?? 'Get tickets'}
               </Button>
               <span className="text-base font-medium text-muted">{formatPrice(featured.price)} per ticket</span>
             </div>
           </div>
           <div className="h-56 w-full shrink-0 md:h-full md:w-[520px]">
-            <EventArt event={featured} />
+            <EventArt event={featured} transitionName={artTransitionName(featured.id)} />
           </div>
         </section>
       )}

@@ -2,6 +2,8 @@ import { useNavigate } from 'react-router-dom';
 import type { EventItem } from '../lib/types';
 import { formatCardDate, formatPrice } from '../lib/format';
 import { bookingBlockReason, FEW_SEATS_LEFT } from '../lib/rules';
+import { artTransitionName } from '../lib/palette';
+import { navigateWithTransition } from '../lib/transition';
 import { Badge, Button } from './ui';
 import { EventArt } from './EventArt';
 
@@ -9,18 +11,19 @@ import { EventArt } from './EventArt';
 export function EventCard({ event }: { event: EventItem }) {
   const navigate = useNavigate();
   const blocked = bookingBlockReason(event);
+  const open = () => navigateWithTransition(navigate, `/events/${event.id}`, { state: { event } });
 
   return (
     <article
       role="link"
       tabIndex={0}
-      aria-label={`${event.name}: open featured view`}
-      onClick={() => navigate(`/?event=${event.id}`)}
-      onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && navigate(`/?event=${event.id}`)}
+      aria-label={`${event.name}: open event`}
+      onClick={open}
+      onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && open()}
       className="flex cursor-pointer flex-col gap-3 rounded-[32px] border border-[#ffffff24] bg-[#0c0e149e] p-4 backdrop-blur-[24px] transition hover:border-mint/40"
     >
       <div className="relative h-[150px] overflow-hidden rounded-[22px] bg-panel">
-        <EventArt event={event} />
+        <EventArt event={event} transitionName={artTransitionName(event.id)} />
         <div className="absolute left-3 top-3">
           {blocked === 'Sold out' && <Badge tone="warn">Sold out</Badge>}
           {!blocked && event.seatsAvailable < FEW_SEATS_LEFT && <Badge tone="warn">Few left</Badge>}
@@ -41,7 +44,7 @@ export function EventCard({ event }: { event: EventItem }) {
           disabled={!!blocked}
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/events/${event.id}`);
+            open();
           }}
         >
           {blocked ?? 'Get tickets'}

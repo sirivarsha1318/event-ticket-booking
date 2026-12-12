@@ -15,9 +15,16 @@ create, edit and delete events and add seats. The UI follows my own Figma design
 
 - **Auth:** register and log in (bcrypt-hashed passwords, JWT), roles `USER` / `ADMIN`.
 - **Events:** list upcoming events (`startsAt > now`), search by name, venue or city, city, category, date range and price range, sort by date or price.
+- **Smart search:** type a sentence such as *"comedy in London under $50 this weekend"*. A rule-based, test-driven parser turns it into the normal search filters (category, city, price range, date range, leftover words as text) and the UI shows how it was understood. No external AI service is used.
 - **Bookings:** book N tickets (seats decrease), list my bookings, cancel my booking (seats return).
 - **Admin:** create, update and delete events and add seats.
-- **UI:** Welcome, Log in and Sign up, featured carousel with animated transitions, Discover grid, Search with filters, Book tickets, "You're going!" ticket, My tickets (Upcoming and Past tabs, cancel confirmation), and admin screens.
+- **UI:** Welcome, Log in and Sign up, featured carousel with animated transitions, Discover grid, Search with filters and smart search, Book tickets, **Choose your seats** (seat map with hold timer), **Payment** (choose or add a saved card), "You're going!" ticket, My tickets (Upcoming and Past tabs, cancel confirmation), account pages (Profile, Payment methods, Notifications, Security, Help center) and admin screens.
+- **Booking flow:** Get tickets → choose quantity → choose seats → payment → confirmation ticket.
+- **Poster-to-ticket (centrepiece):** the event's artwork expands from its Discover card into the booking page (with date, venue, price and seats left on it), follows the order through seats and payment, and lands as the left panel of the ticket, which folds open with the real booking reference. It's built with the View Transitions API and shared `view-transition-name`s, each artist has their own colour palette, and users with *reduce motion* get a simple fade. Browsers without support navigate normally.
+- **Useful calendar:** days with events are marked. Picking an empty day suggests the next day with events, and one click jumps there.
+- **Last-seat race:** if two people try to book the last seat, the database transaction lets exactly one through (covered by a backend test), and the other person sees a clear "Sorry, those seats just went" screen.
+
+> **Demo-only parts:** the payment step does **not** charge cards (only brand, last 4 digits and expiry are kept, in the browser), and seat choice is a front-end feature: the API books a number of tickets at one price, as the brief specifies. Account settings (phone, notification preferences, saved cards) are stored per user in the browser because the brief's API does not include them.
 
 ### Business rules (all covered by tests)
 
@@ -39,6 +46,7 @@ All endpoints except auth require `Authorization: Bearer <token>`. Errors are re
 | POST | `/api/auth/login` | public |
 | GET | `/api/events` | user |
 | GET | `/api/events/search?q=&city=&category=&from=&to=&minPrice=&maxPrice=&sort=date\|price` | user |
+| GET | `/api/events/smart-search?q=comedy in london under $50` | user |
 | GET | `/api/events/:id` | user |
 | POST | `/api/events` | admin |
 | PUT | `/api/events/:id` | admin |
@@ -100,10 +108,10 @@ cd backend && npm run test:coverage
 cd frontend && npm test            # Vitest
 ```
 
-- **Backend:** 138 tests across auth, route protection, events (create, list, search, update, delete, add seats) and bookings (book, my bookings, cancel). They run against a real PostgreSQL test database, not mocks. Time-dependent rules use an injectable `clock.now()` so "now" can be fixed in tests.
+- **Backend:** 152 tests across auth, route protection, events (create, list, search, smart search, get, update, delete, add seats) and bookings (book, my bookings, cancel). They run against a real PostgreSQL test database, not mocks. Time-dependent rules use an injectable `clock.now()` so "now" can be fixed in tests.
 - **Frontend:** 10 tests for the UI rules: the Book button is disabled with "Sold out" or "Event ended", and Cancel only shows for confirmed, upcoming bookings.
 
-**Latest run:** backend **138/138 passing, 95.3% statement and 95.6% line coverage**, and frontend **10/10 passing**. See [docs/test-report.md](docs/test-report.md) for the full output.
+**Latest run:** backend **152/152 passing** (≈95% statement coverage), and frontend **10/10 passing**. See [docs/test-report.md](docs/test-report.md) for the full output.
 
 ### TDD workflow
 
@@ -117,14 +125,14 @@ backend/
   src/
     lib/             prisma client, jwt, errors, clock, validation helpers
     middleware/      requireAuth / requireAdmin, zod body and query validation, error handler
-    modules/         auth, events, bookings (routes → controller → service)
+    modules/         auth, events (incl. smart-search parser), bookings (routes → controller → service)
   tests/             Jest + Supertest suites and helpers
 frontend/
   src/
     lib/             API client, shared rules (bookingBlockReason, canCancel), formatting
     auth/            AuthContext (token + user)
     components/      design-system primitives, layout, event card and art
-    pages/           Welcome, Auth, Featured carousel, Discover, Search, Book, Confirmation, My tickets, admin
+    pages/           Welcome, Auth, Featured carousel, Discover, Search, Book, Select seats, Checkout, Confirmation, My tickets, account/, admin/
 prompts/             AI chat history (unedited exports)
 ```
 

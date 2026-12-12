@@ -19,9 +19,21 @@ const seed = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt
  * (the name in large type, stage lights, a red arch and a performer silhouette).
  * Uses the admin-provided image instead when there is one.
  */
-export function EventArt({ event, className, compact }: { event: Pick<EventItem, 'name' | 'category' | 'imageUrl'>; className?: string; compact?: boolean }) {
+export function EventArt({
+  event,
+  className,
+  compact,
+  transitionName,
+}: {
+  event: Pick<EventItem, 'name' | 'category' | 'imageUrl'>;
+  className?: string;
+  compact?: boolean;
+  /** Shared view-transition-name so the artwork morphs between pages. */
+  transitionName?: string;
+}) {
+  const style = transitionName ? { viewTransitionName: transitionName } : undefined;
   if (event.imageUrl) {
-    return <img src={event.imageUrl} alt={event.name} className={cx('h-full w-full bg-panel object-cover', className)} />;
+    return <img src={event.imageUrl} alt={event.name} style={style} className={cx('h-full w-full bg-panel object-cover', className)} />;
   }
   const colours = palette[event.category] ?? palette.CONCERT;
   const s = seed(event.name);
@@ -29,7 +41,7 @@ export function EventArt({ event, className, compact }: { event: Pick<EventItem,
   const isMusic = event.category === 'CONCERT' || event.category === 'FESTIVAL';
 
   return (
-    <div className={cx('relative h-full w-full overflow-hidden bg-panel', className)} role="img" aria-label={`${event.name} artwork`}>
+    <div style={style} className={cx('relative h-full w-full overflow-hidden bg-panel', className)} role="img" aria-label={`${event.name} artwork`}>
       <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
         <defs>
           <linearGradient id={`bg-${s}`} x1="0" y1="0" x2="0" y2="1">

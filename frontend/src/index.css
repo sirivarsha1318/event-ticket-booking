@@ -33,3 +33,38 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .slide-exit-forward, .slide-enter-forward, .slide-exit-back, .slide-enter-back { animation-duration: 0.01s; }
 }
+
+/* ---- Poster-to-ticket: shared-element view transitions ---- */
+::view-transition-group(*) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+}
+
+/* The ticket folds open after the poster lands */
+@keyframes ticket-fold {
+  0% { transform: perspective(1400px) rotateX(-80deg) scaleY(0.7); opacity: 0; }
+  55% { transform: perspective(1400px) rotateX(10deg); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes stub-fold {
+  0% { transform: perspective(1400px) rotateY(80deg); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+.ticket-fold { transform-origin: top center; animation: ticket-fold 0.9s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.stub-fold { transform-origin: left center; animation: stub-fold 0.7s 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes simple-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-new(root) { animation: simple-fade 0.25s ease both !important; }
+  .ticket-fold, .stub-fold { animation: simple-fade 0.3s ease both; transform: none; }
+}

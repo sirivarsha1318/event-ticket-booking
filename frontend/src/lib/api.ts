@@ -51,6 +51,17 @@ const toQuery = (params: Record<string, string | undefined>) => {
 
 export type EventInput = Omit<EventItem, 'id' | 'createdAt' | 'updatedAt'>;
 
+/** How the backend understood a plain-English search. */
+export interface SmartFilters {
+  q?: string;
+  category?: string;
+  city?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  from?: string;
+  to?: string;
+}
+
 export const api = {
   register: (body: { name: string; email: string; password: string }) =>
     request<{ user: Omit<User, 'role'> }>('/auth/register', { method: 'POST', body }),
@@ -61,6 +72,8 @@ export const api = {
   searchEvents: (params: Record<string, string | undefined>) =>
     request<{ events: EventItem[] }>(`/events/search${toQuery(params)}`),
   getEvent: (id: string) => request<{ event: EventItem }>(`/events/${id}`),
+  smartSearch: (q: string) =>
+    request<{ interpreted: SmartFilters; events: EventItem[] }>(`/events/smart-search${toQuery({ q })}`),
   createEvent: (body: EventInput) => request<{ event: EventItem }>('/events', { method: 'POST', body }),
   updateEvent: (id: string, body: Partial<EventInput>) =>
     request<{ event: EventItem }>(`/events/${id}`, { method: 'PUT', body }),

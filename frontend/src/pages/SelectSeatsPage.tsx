@@ -6,6 +6,9 @@ import { formatDate, formatPrice, formatTime } from '../lib/format';
 import { bookingBlockReason } from '../lib/rules';
 import { buildSeatMap, type Block, type Seat } from '../lib/seats';
 import { Button, Card, ErrorText, Spinner, cx } from '../components/ui';
+import { EventArt } from '../components/EventArt';
+import { artTransitionName } from '../lib/palette';
+import { navigateWithTransition } from '../lib/transition';
 
 const HOLD_SECONDS = 10 * 60;
 
@@ -19,8 +22,9 @@ const tierColour: Record<Seat['tier'], string> = {
 export function SelectSeatsPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const tickets = (useLocation().state as { tickets?: number } | null)?.tickets;
-  const [event, setEvent] = useState<EventItem | null>(null);
+  const state = useLocation().state as { tickets?: number; event?: EventItem } | null;
+  const tickets = state?.tickets;
+  const [event, setEvent] = useState<EventItem | null>(state?.event?.id === id ? state.event : null);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<Seat[]>([]);
   const [secondsLeft, setSecondsLeft] = useState(HOLD_SECONDS);
@@ -142,7 +146,12 @@ export function SelectSeatsPage() {
         </section>
 
         <Card className="flex h-fit flex-col gap-4 rounded-[40px] p-7 xl:min-h-[640px]">
-          <h2 className="text-[22px] font-semibold">Your order</h2>
+          <div className="flex items-center gap-3">
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
+              <EventArt event={event} compact transitionName={artTransitionName(event.id)} />
+            </div>
+            <h2 className="text-[22px] font-semibold">Your order</h2>
+          </div>
           <p className="text-sm text-muted">
             {tickets} {tickets === 1 ? 'seat' : 'seats'} · one price per ticket
           </p>
@@ -164,7 +173,7 @@ export function SelectSeatsPage() {
             size="lg"
             className="w-full"
             disabled={selected.length !== tickets || expired}
-            onClick={() => navigate(`/events/${id}/checkout`, { state: { tickets, seats: selected.map((s) => s.label) } })}
+            onClick={() => navigateWithTransition(navigate, `/events/${id}/checkout`, { state: { tickets, event, seats: selected.map((s) => s.label) } })}
           >
             {selected.length === tickets ? 'Continue to payment' : `Select ${tickets - selected.length} more`}
           </Button>

@@ -10,14 +10,17 @@ import { usePersisted } from '../lib/usePersisted';
 import { AddCardModal } from './account/PaymentMethodsPage';
 import { Badge, Button, Card, ErrorText, Spinner, cx } from '../components/ui';
 import { EventArt } from '../components/EventArt';
+import { artTransitionName } from '../lib/palette';
+import { navigateWithTransition } from '../lib/transition';
 
 /** Payment step: choose a saved payment method, then confirm the booking. */
 export function CheckoutPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const state = useLocation().state as { tickets?: number; seats?: string[] } | null;
-  const [event, setEvent] = useState<EventItem | null>(null);
+  const state = useLocation().state as { tickets?: number; seats?: string[]; event?: EventItem } | null;
+  const [event, setEvent] = useState<EventItem | null>(state?.event?.id === id ? state.event : null);
+  const [soldOut, setSoldOut] = useState(false);
   const [methods, saveMethods] = usePersisted<PaymentMethod[]>(paymentsKey(user?.id), []);
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -46,12 +49,40 @@ export function CheckoutPage() {
       const { booking } = await api.bookTickets(id, tickets);
       seatStore.save(booking.id, seats);
       const method = methods.find((m) => m.id === chosen);
-      navigate('/booking-confirmed', { state: { booking, seats, paidWith: method ? `${method.brand} ending ${method.last4}` : undefined } });
+      navigateWithTransition(navigate, '/booking-confirmed', {
+        state: { booking, seats, paidWith: method ? `${method.brand} ending ${method.last4}` : undefined },
+      });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Payment could not be completed. Please try again.');
+      const message = err instanceof ApiError ? err.message : 'Payment could not be completed. Please try again.';
+      // Someone else got the last seats first: show a clear sold-out state instead of a generic error.
+      if (/sold out|seats available/i.test(message)) {
+        setSoldOut(true);
+        api.getEvent(id).then((res) => setEvent(res.event)).catch(() => undefined);
+      }
+      setError(message);
     } finally {
       setBusy(false);
     }
+  }
+
+  if (soldOut) {
+    return (
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-5 py-16 text-center" role="alert">
+        <span className="rounded-full border border-[#e8642fb3] bg-[#0c0e14c7] px-4 py-1.5 text-sm font-semibold text-peach">Sold out</span>
+        <h1 className="text-3xl font-semibold sm:text-4xl">Sorry, those seats just went</h1>
+        <p className="text-muted">
+          Someone else booked the last {event.seatsAvailable === 0 ? 'seats' : 'tickets you wanted'} for <span className="text-text">{event.name}</span> a moment
+          before you. You haven’t been charged.
+        </p>
+        <p className="text-sm text-dim">{error}</p>
+        <div className="flex gap-3">
+          <Button onClick={() => navigate('/discover')}>Find another event</Button>
+          <Button variant="secondary" onClick={() => navigate(`/events/${id}`)}>
+            Back to event
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -117,7 +148,7 @@ export function CheckoutPage() {
           <h2 className="text-[22px] font-semibold">Order summary</h2>
           <div className="flex items-center gap-3">
             <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl">
-              <EventArt event={event} compact />
+              <EventArt event={event} compact transitionName={artTransitionName(event.id)} />
             </div>
             <div>
               <p className="font-semibold">{event.name}</p>
