@@ -145,13 +145,21 @@ prompts/             AI chat history (unedited exports)
 - **Unknown request fields are stripped,** so clients cannot set `id` or `createdAt` (mass assignment).
 - **No real people's photos:** events use free Unsplash stage and crowd photos, with a generated illustration as the fallback in the Figma "artist art" style, and admins can set an `imageUrl` per event.
 
+## Demo
+
+<!-- Drag the demo video into this section on github.com (Edit README) to embed it here. -->
+
+The demo shows the poster-to-ticket flow, then two browser sessions racing for the **last seat**: one gets the ticket, and the other sees the sold-out screen.
+
 ## Screenshots
 
 | | |
 |---|---|
-| ![Welcome](docs/screenshots/welcome.png) | ![Featured carousel](docs/screenshots/featured.png) |
-| ![Discover](docs/screenshots/discover.png) | ![Book tickets](docs/screenshots/book.png) |
-| ![My tickets](docs/screenshots/my-tickets.png) | ![Admin](docs/screenshots/admin.png) |
+| **Welcome** ![Welcome](docs/screenshots/welcome.png) | **Featured carousel** ![Featured carousel](docs/screenshots/featured.png) |
+| **Discover** ![Discover](docs/screenshots/discover.png) | **Smart search + calendar** ![Search](docs/screenshots/search.png) |
+| **Book tickets (poster)** ![Book tickets](docs/screenshots/book.png) | **Choose your seats** ![Seats](docs/screenshots/seats.png) |
+| **Payment** ![Payment](docs/screenshots/payment.png) | **Ticket** ![Ticket](docs/screenshots/ticket.png) |
+| **My tickets** ![My tickets](docs/screenshots/my-tickets.png) | **Admin** ![Admin](docs/screenshots/admin.png) |
 
 ## My AI Usage
 

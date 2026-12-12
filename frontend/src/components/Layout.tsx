@@ -61,7 +61,7 @@ export function Layout() {
                   className="w-full rounded-xl px-3 py-2 text-left text-muted hover:bg-white/5 hover:text-text"
                   onClick={() => {
                     logout();
-                    navigate('/login');
+                    navigate('/welcome');
                   }}
                 >
                   Log out

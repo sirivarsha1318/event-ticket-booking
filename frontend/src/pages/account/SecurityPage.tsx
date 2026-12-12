@@ -23,7 +23,7 @@ export function SecurityPage() {
             variant="secondary"
             onClick={() => {
               logout();
-              navigate('/login');
+              navigate('/welcome');
             }}
           >
             Log out of this device
