@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import * as eventsService from './events.service';
 
 /**
  * GET /api/events
@@ -9,10 +10,8 @@ export async function listEvents(_req: Request, res: Response): Promise<void> {
   res.status(200).json({ events: [] });
 }
 
-/**
- * POST /api/events (admin only)
- * PLACEHOLDER: the admin "create event" tests define the real behaviour.
- */
-export async function createEvent(_req: Request, res: Response): Promise<void> {
-  res.status(501).json({ message: 'Not implemented' });
+/** POST /api/events (admin only) */
+export async function createEvent(req: Request, res: Response): Promise<void> {
+  const event = await eventsService.createEvent(req.body);
+  res.status(201).json({ event });
 }
