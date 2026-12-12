@@ -117,4 +117,24 @@ describe('POST /api/auth/register', () => {
       },
     );
   });
+
+  describe('password length', () => {
+    it('returns 400 when the password has 7 characters', async () => {
+      const res = await request(app)
+        .post('/api/auth/register')
+        .send({ ...validUser, password: '1234567' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Password must be at least 8 characters');
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    it('accepts a password with exactly 8 characters', async () => {
+      const res = await request(app)
+        .post('/api/auth/register')
+        .send({ ...validUser, password: '12345678' });
+
+      expect(res.status).toBe(201);
+    });
+  });
 });
