@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma';
+import { clock } from '../../lib/clock';
 import { ConflictError } from '../../lib/errors';
 import { isUniqueConstraintError } from '../../lib/prisma-errors';
 import type { Event } from '../../generated/prisma/client';
@@ -40,4 +41,13 @@ export async function createEvent(input: CreateEventInput): Promise<EventRespons
     }
     throw err;
   }
+}
+
+/** Events that have not started yet ("upcoming" means startsAt is strictly after now). */
+export async function listUpcomingEvents(): Promise<EventResponse[]> {
+  const events = await prisma.event.findMany({
+    where: { startsAt: { gt: clock.now() } },
+  });
+
+  return events.map(toEventResponse);
 }
