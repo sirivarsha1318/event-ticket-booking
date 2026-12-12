@@ -114,4 +114,30 @@ describe('POST /api/events', () => {
       expect(res.body.event.code).toBe('EVT-002');
     });
   });
+
+  describe('missing required fields', () => {
+    it.each([
+      ['code', 'Event code is required'],
+      ['name', 'Name is required'],
+      ['category', 'Category is required'],
+      ['startsAt', 'Start date and time is required'],
+      ['price', 'Price is required'],
+      ['seatsAvailable', 'Seats available is required'],
+      ['venue', 'Venue is required'],
+      ['city', 'City is required'],
+    ])('returns 400 when %s is missing', async (field, message) => {
+      const { token } = await createUserWithToken('ADMIN');
+      const input: Record<string, unknown> = validEventInput();
+      delete input[field];
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send(input);
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe(message);
+      expect(await prisma.event.count()).toBe(0);
+    });
+  });
 });
