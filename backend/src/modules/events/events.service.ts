@@ -55,3 +55,20 @@ export async function listUpcomingEvents(): Promise<EventResponse[]> {
 
   return events.map(toEventResponse);
 }
+
+export interface SearchEventsFilters {
+  q?: string;
+}
+
+/** Searches upcoming events. q is a partial, case-insensitive match on the name. */
+export async function searchEvents(filters: SearchEventsFilters): Promise<EventResponse[]> {
+  const events = await prisma.event.findMany({
+    where: {
+      startsAt: { gt: clock.now() },
+      ...(filters.q ? { name: { contains: filters.q, mode: 'insensitive' as const } } : {}),
+    },
+    orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+  });
+
+  return events.map(toEventResponse);
+}
