@@ -11,7 +11,10 @@ const requiredText = (label: string) =>
 export const registerSchema = z.object({
   name: requiredText('Name'),
   email: requiredText('Email').email('Please enter a valid email address'),
-  password: z.string({ error: 'Password is required' }).min(1, 'Password is required'),
+  password: z
+    .string({ error: 'Password is required' })
+    .min(1, 'Password is required')
+    .min(8, 'Password must be at least 8 characters'),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
