@@ -180,8 +180,6 @@ https://github.com/user-attachments/assets/b501a918-b054-47ae-b591-3b181e2fc7b1
 
 ### How I used it
 
-<!-- TODO (Varsha): rewrite this section in your own words and add specifics. -->
-
 - **Planning:** summarising the assessment brief, comparing it with my Figma design and finding conflicts (ticket tiers, a service fee and a payment step that the spec doesn't allow). I then changed my Figma design to fit the spec.
 - **Test cases:** I wrote the rules and edge cases for each feature in plain English (for example, boundary values and case-insensitive codes), and Claude turned them into Jest and Supertest tests.
 - **Implementation:** Claude wrote the implementation for each red test, and I reviewed and ran every step before committing.
@@ -191,6 +189,6 @@ https://github.com/user-attachments/assets/b501a918-b054-47ae-b591-3b181e2fc7b1
 
 ### Reflection
 
-<!-- TODO (Varsha): your honest reflection. What sped you up, what you had to correct, what you'd do differently. -->
+Writing the test cases in plain English and having Claude turn them into Jest and Supertest tests saved me the most time. I changed my Figma design after checking it against the brief because I had included ticket tiers, a service fee, and a payment step that the assessment didn’t allow. I also had to pin TypeScript to version 6 when version 7 broke ts-jest. Next time, I’d settle the scope before building the UI and spend more time reading the generated code before committing it.
 
 Every commit where AI helped includes a `Co-authored-by` trailer. The full, unedited chat history is in [`prompts/`](prompts/).
