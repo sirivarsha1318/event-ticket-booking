@@ -2,6 +2,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
 import { resetDatabase } from '../helpers/db';
+import { verifyPassword } from '../../src/modules/auth/password';
 
 describe('POST /api/auth/register', () => {
   const app = createApp();
@@ -135,6 +136,19 @@ describe('POST /api/auth/register', () => {
         .send({ ...validUser, password: '12345678' });
 
       expect(res.status).toBe(201);
+    });
+  });
+
+  describe('password storage', () => {
+    it('stores a hash that the password verifier accepts, never the plain password', async () => {
+      await request(app).post('/api/auth/register').send(validUser);
+
+      const saved = await prisma.user.findUniqueOrThrow({ where: { email: validUser.email } });
+
+      expect(saved.passwordHash).not.toBe(validUser.password);
+      expect(saved.passwordHash).not.toContain(validUser.password);
+      expect(await verifyPassword(validUser.password, saved.passwordHash)).toBe(true);
+      expect(await verifyPassword('wrong-password', saved.passwordHash)).toBe(false);
     });
   });
 });
