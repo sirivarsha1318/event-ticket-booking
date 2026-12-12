@@ -156,11 +156,21 @@ The demo shows the poster-to-ticket flow, then two browser sessions racing for t
 
 https://github.com/user-attachments/assets/b501a918-b054-47ae-b591-3b181e2fc7b1
 
-| **Welcome** ![Welcome](docs/screenshots/welcome.png) | **Featured carousel** ![Featured carousel](docs/screenshots/featured.png) |
-| **Discover** ![Discover](docs/screenshots/discover.png) | **Smart search + calendar** ![Search](docs/screenshots/search.png) |
-| **Book tickets (poster)** ![Book tickets](docs/screenshots/book.png) | **Choose your seats** ![Seats](docs/screenshots/seats.png) |
-| **Payment** ![Payment](docs/screenshots/payment.png) | **Ticket** ![Ticket](docs/screenshots/ticket.png) |
-| **My tickets** ![My tickets](docs/screenshots/my-tickets.png) | **Admin** ![Admin](docs/screenshots/admin.png) |
+| **Welcome** <img width="1436" height="799" alt="Screenshot 2026-12-12 at 4 40 42 PM" src="https://github.com/user-attachments/assets/aaab66a4-4399-4c6d-b92c-e314bf6f100d" />
+ | **Featured carousel** <img width="1438" height="806" alt="Screenshot 2026-12-12 at 4 40 54 PM" src="https://github.com/user-attachments/assets/5a4f3465-c302-4635-ba69-73a8ec023906" />
+ |
+| **Discover** <img width="1415" height="801" alt="Screenshot 2026-12-12 at 4 41 11 PM" src="https://github.com/user-attachments/assets/5656d4fa-87f7-4e9b-9b4a-f834c065b599" />
+ |
+| **Book tickets (poster)** <img width="1430" height="813" alt="Screenshot 2026-12-12 at 4 41 23 PM" src="https://github.com/user-attachments/assets/c78542f2-211b-432c-b8dd-f8dc2aff1263" />
+ | **Choose your seats** <img width="1437" height="806" alt="Screenshot 2026-12-12 at 4 41 40 PM" src="https://github.com/user-attachments/assets/03f7c9d5-cdb3-45fb-bb0f-49d6a44cf702" />
+ |
+| **Payment** <img width="1440" height="723" alt="Screenshot 2026-12-12 at 4 41 53 PM" src="https://github.com/user-attachments/assets/b75d0327-86f2-4ab9-81c1-c7d43cbf65a0" />
+ | **Ticket** <img width="1440" height="803" alt="Screenshot 2026-12-12 at 4 42 03 PM" src="https://github.com/user-attachments/assets/464380d4-162a-4a5a-a71b-e5098bca121f" />
+|
+| **My tickets** <img width="1440" height="810" alt="Screenshot 2026-12-12 at 4 42 23 PM" src="https://github.com/user-attachments/assets/74ba4834-0468-4442-a789-875f98658ac3" />
+ | **Admin** <img width="1436" height="796" alt="Screenshot 2026-12-12 at 5 01 23 PM" src="https://github.com/user-attachments/assets/2ba7a561-48de-4e1d-b6a2-d5845d0fbe57" /> 
+ |
+
 
 ## My AI Usage
 
