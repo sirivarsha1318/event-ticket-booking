@@ -25,3 +25,10 @@ export class ValidationError extends AppError {
     super(400, message);
   }
 }
+
+/** 401: the caller is not authenticated (bad credentials, missing or invalid token). */
+export class UnauthorizedError extends AppError {
+  constructor(message: string) {
+    super(401, message);
+  }
+}

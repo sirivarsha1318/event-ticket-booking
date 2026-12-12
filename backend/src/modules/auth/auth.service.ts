@@ -1,5 +1,5 @@
 import { prisma } from '../../lib/prisma';
-import { ConflictError } from '../../lib/errors';
+import { ConflictError, UnauthorizedError } from '../../lib/errors';
 import { signToken, UserRole } from '../../lib/jwt';
 import { hashPassword, verifyPassword } from './password';
 import { RegisterInput } from './auth.schemas';
@@ -12,6 +12,8 @@ export interface PublicUser {
 }
 
 const DUPLICATE_EMAIL_MESSAGE = 'An account with this email already exists';
+/** Same message for every login failure, so attackers cannot tell which emails exist. */
+const INVALID_CREDENTIALS_MESSAGE = 'Invalid email or password';
 
 /** Emails are compared case-insensitively and without surrounding spaces. */
 export function normaliseEmail(email: string): string {
@@ -58,8 +60,7 @@ export async function loginUser(email: string, password: string): Promise<LoginR
   const user = await prisma.user.findUnique({ where: { email: normaliseEmail(email) } });
 
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    // Temporary: the next test turns this into a proper 401 response.
-    throw new Error('Login failed');
+    throw new UnauthorizedError(INVALID_CREDENTIALS_MESSAGE);
   }
 
   return {
