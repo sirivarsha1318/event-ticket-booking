@@ -5,7 +5,8 @@ import { Button } from '../components/ui';
 
 /** "You're going!" ticket, shown right after a successful booking. */
 export function BookingConfirmedPage() {
-  const booking = (useLocation().state as { booking?: Booking } | null)?.booking;
+  const state = useLocation().state as { booking?: Booking; seats?: string[]; paidWith?: string } | null;
+  const booking = state?.booking;
   if (!booking) return <Navigate to="/my-tickets" replace />;
   const { event } = booking;
 
@@ -42,7 +43,13 @@ export function BookingConfirmedPage() {
               </div>
             ))}
           </div>
-          <p className="text-xs text-ink/50">Booking {bookingCode(booking.id)}</p>
+          {state?.seats && state.seats.length > 0 && (
+            <p className="text-sm font-medium text-ink/70">Seats: {state.seats.join(' · ')}</p>
+          )}
+          <p className="text-xs text-ink/50">
+            Booking {bookingCode(booking.id)}
+            {state?.paidWith ? ` · Paid with ${state.paidWith}` : ''}
+          </p>
         </div>
       </div>
       <Link to="/my-tickets">

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type { ComponentProps, ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
 const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ');
 
@@ -78,7 +78,7 @@ export function Field({ label, error, children }: { label: string; error?: boole
   );
 }
 
-export function Input({ invalid, className, ...props }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+export function Input({ invalid, className, ...props }: ComponentProps<'input'> & { invalid?: boolean }) {
   return <input className={cx(fieldClass, invalid && errorClass, className)} {...props} />;
 }
 

@@ -80,7 +80,8 @@ Seeded accounts:
 - **Admin:** `admin@queue.dev` / `Admin@12345`
 - **User:** `demo@queue.dev` / `Demo@12345`
 
-All seeded artists, events and venues are fictional.
+All seeded artists, events and venues are fictional. All events use free concert photos from [Unsplash](https://unsplash.com/license) (stages and crowds, no identifiable artists):
+[1](https://images.unsplash.com/photo-1778694277291-8369c5afb8aa), [2](https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3), [3](https://images.unsplash.com/photo-1514525253161-7a46d19cd819), [4](https://images.unsplash.com/photo-1563841930606-67e2bce48b78). Events without an image fall back to a generated illustration.
 
 ### 2. Frontend
 
@@ -134,7 +135,7 @@ prompts/             AI chat history (unedited exports)
 - **Upcoming** means `startsAt > now`. An event starting exactly now counts as started, for both listing and booking.
 - **Generic login error** ("Invalid email or password") so accounts cannot be discovered.
 - **Unknown request fields are stripped,** so clients cannot set `id` or `createdAt` (mass assignment).
-- **No real people's photos:** the UI draws "artist art" placeholders in the Figma style, and admins can set an `imageUrl` per event.
+- **No real people's photos:** events use free Unsplash stage and crowd photos, with a generated illustration as the fallback in the Figma "artist art" style, and admins can set an `imageUrl` per event.
 
 ## Screenshots
 

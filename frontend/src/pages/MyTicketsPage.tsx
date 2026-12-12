@@ -4,6 +4,7 @@ import { api, ApiError } from '../lib/api';
 import type { Booking } from '../lib/types';
 import { bookingCode, daysUntil, formatDate, formatPrice, formatTime } from '../lib/format';
 import { canCancel, hasStarted } from '../lib/rules';
+import { seatStore } from '../lib/seats';
 import { EventArt } from '../components/EventArt';
 import { Modal } from '../components/Modal';
 import { Badge, Button, Card, Chip, EmptyState, ErrorText, Spinner, cx } from '../components/ui';
@@ -157,6 +158,7 @@ function BookingRow({ booking, onCancel }: { booking: Booking; onCancel: () => v
         <p className="mt-1 text-xs text-mint">
           Booking {bookingCode(booking.id)} · {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · {formatPrice(booking.totalPrice)}
         </p>
+        {seatStore.get(booking.id).length > 0 && <p className="text-xs text-dim">{seatStore.get(booking.id).join(' · ')}</p>}
       </div>
       <div className="flex items-center gap-3 sm:flex-col sm:items-end">
         {isCancelled ? <Badge tone="warn">Cancelled</Badge> : ended ? <Badge>Event ended</Badge> : <Badge>Confirmed</Badge>}

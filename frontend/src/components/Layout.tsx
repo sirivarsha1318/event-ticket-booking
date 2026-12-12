@@ -28,9 +28,9 @@ export function Layout() {
             <NavLink to="/my-tickets" className={navClass}>
               My tickets
             </NavLink>
-            <a href="mailto:support@queue.dev" className={navClass({ isActive: false })}>
+            <NavLink to="/account/help" className={navClass}>
               Help
-            </a>
+            </NavLink>
             {isAdmin && (
               <NavLink to="/admin/events" className={(s) => cx(navClass(s), 'flex items-center gap-2', !s.isActive && 'text-peach')}>
                 <span className="h-1.5 w-1.5 rounded-full bg-peach" />
@@ -48,6 +48,15 @@ export function Layout() {
               <div className="absolute right-0 z-40 mt-2 w-56 rounded-2xl border border-white/10 bg-[#12151c] p-3 text-sm shadow-xl">
                 <p className="font-medium">{user?.name}</p>
                 <p className="mb-3 truncate text-xs text-dim">{user?.email}</p>
+                {[
+                  ['/account/profile', 'Profile'],
+                  ['/account/payment-methods', 'Payment methods'],
+                  ['/account/notifications', 'Notifications'],
+                ].map(([to, label]) => (
+                  <Link key={to} to={to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2 text-muted hover:bg-white/5 hover:text-text">
+                    {label}
+                  </Link>
+                ))}
                 <button
                   className="w-full rounded-xl px-3 py-2 text-left text-muted hover:bg-white/5 hover:text-text"
                   onClick={() => {

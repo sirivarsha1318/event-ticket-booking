@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError } from '../lib/api';
+import { api } from '../lib/api';
 import type { EventItem } from '../lib/types';
 import { formatCategory, formatDate, formatPrice, formatTime } from '../lib/format';
 import { bookingBlockReason } from '../lib/rules';
@@ -15,8 +15,6 @@ export function BookPage() {
   const [event, setEvent] = useState<EventItem | null>(null);
   const [loadError, setLoadError] = useState('');
   const [tickets, setTickets] = useState(1);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     api
@@ -33,19 +31,8 @@ export function BookPage() {
   const max = Math.min(MAX_TICKETS_PER_BOOKING, event.seatsAvailable);
   const quantity = blocked ? 0 : tickets;
 
-  async function confirm() {
-    setError('');
-    setBusy(true);
-    try {
-      const { booking } = await api.bookTickets(id, tickets);
-      navigate('/booking-confirmed', { state: { booking } });
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Booking failed. Please try again.');
-      // Seats may have changed (e.g. someone else booked): refresh the event.
-      api.getEvent(id).then((res) => setEvent(res.event)).catch(() => undefined);
-    } finally {
-      setBusy(false);
-    }
+  function chooseSeats() {
+    navigate(`/events/${id}/seats`, { state: { tickets } });
   }
 
   const details: [string, string][] = [
@@ -128,9 +115,8 @@ export function BookPage() {
               </div>
             </div>
           )}
-          <ErrorText>{error}</ErrorText>
-          <Button size="lg" variant={blocked ? 'secondary' : 'primary'} disabled={!!blocked || busy} onClick={confirm}>
-            {blocked ?? (busy ? 'Booking…' : 'Confirm booking')}
+          <Button size="lg" variant={blocked ? 'secondary' : 'primary'} disabled={!!blocked} onClick={chooseSeats}>
+            {blocked ?? 'Choose seats'}
           </Button>
           <p className="text-xs text-dim">
             {blocked === 'Sold out'

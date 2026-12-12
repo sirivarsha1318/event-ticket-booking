@@ -5,6 +5,7 @@ import type { EventItem } from '../lib/types';
 import { formatPrice } from '../lib/format';
 import { bookingBlockReason } from '../lib/rules';
 import { Logo } from '../components/Logo';
+import { EventArt } from '../components/EventArt';
 import { Badge, Button, EmptyState, ErrorText, Spinner, cx } from '../components/ui';
 
 const TRANSITION_MS = 700;
@@ -12,8 +13,8 @@ const TRANSITION_MS = 700;
 type Transition = { from: number; to: number; direction: 'forward' | 'back' } | null;
 
 /**
- * Featured-artist carousel (Figma "Artist" slides). Loops through upcoming events,
- * starting at the first featured one (or the one in ?event=). "Next" sends the current
+ * Featured-artist carousel (Figma "Artist" slides). Loops through the featured events,
+ * starting at the first one (or at the event in ?event=). "Next" sends the current
  * slide out to the bottom-left while the next rises from the bottom; "Prev" reverses it.
  */
 export function FeaturedPage() {
@@ -28,10 +29,14 @@ export function FeaturedPage() {
     api
       .listEvents()
       .then(({ events: list }) => {
-        setEvents(list);
-        const requested = list.findIndex((e) => e.id === params.get('event'));
-        const featured = list.findIndex((e) => e.featured);
-        setIndex(Math.max(requested >= 0 ? requested : featured, 0));
+        // Slides are the featured events (4 in the Figma design). If a Discover card
+        // opened a non-featured event, that event gets a slide too, so it can be shown.
+        const featured = list.filter((e) => e.featured);
+        const slides = featured.length > 0 ? featured : list;
+        const requested = list.find((e) => e.id === params.get('event'));
+        const withRequested = requested && !slides.includes(requested) ? [requested, ...slides] : slides;
+        setEvents(withRequested);
+        setIndex(Math.max(requested ? withRequested.indexOf(requested) : 0, 0));
       })
       .catch((err) => setError(err.message));
   }, [params]);
@@ -158,17 +163,11 @@ function Slide({ event, className, onBook }: { event: EventItem; className?: str
   const blocked = bookingBlockReason(event);
   return (
     <div className={cx('absolute inset-0', className)} aria-hidden={!onBook}>
-      {event.imageUrl ? (
-        <img src={event.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />
-      ) : (
-        <>
-          <p className="absolute inset-x-0 top-[11%] select-none truncate px-6 text-center font-serif text-6xl font-black uppercase leading-none tracking-tight text-[#05070a] sm:text-8xl lg:text-[150px]">
-            {event.name}
-          </p>
-          <div className="absolute -bottom-[78%] left-1/2 aspect-square w-[150%] -translate-x-1/2 rounded-full bg-gradient-to-b from-[#a8312f] to-[#5a1d1f] sm:-bottom-[95%] lg:w-[125%]" />
-          <div className="absolute bottom-[22%] left-1/2 h-[46%] w-[26%] min-w-40 -translate-x-1/2 rounded-t-full bg-gradient-to-b from-[#0b0d12] to-[#1a0d10] shadow-[0_0_80px_rgba(0,0,0,0.6)]" />
-        </>
-      )}
+      <div className="absolute inset-0">
+        <EventArt event={event} />
+      </div>
+      {/* Darkens photos at the bottom so the name tag and buttons stay readable */}
+      {event.imageUrl && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/30" />}
       <div className="absolute bottom-[14%] left-1/2 flex w-[min(560px,88%)] -translate-x-1/2 flex-col items-center gap-[18px] lg:bottom-[78px]">
         <div className="flex h-16 w-full items-center justify-center gap-3 rounded-full border border-[#ffffff4d] bg-[#0c0e148c] px-6 backdrop-blur-[12px] sm:h-20">
           <h1 className="truncate text-2xl font-semibold tracking-[1.2px] text-text sm:text-[40px]">{event.name}</h1>
