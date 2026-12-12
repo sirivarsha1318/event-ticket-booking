@@ -1,0 +1,8 @@
+import { z } from 'zod';
+
+/** A string field that must be present and not just spaces (value is trimmed). */
+export const requiredText = (label: string) =>
+  z
+    .string({ error: `${label} is required` })
+    .trim()
+    .min(1, `${label} is required`);

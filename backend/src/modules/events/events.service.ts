@@ -2,22 +2,7 @@ import { prisma } from '../../lib/prisma';
 import { ConflictError } from '../../lib/errors';
 import { isUniqueConstraintError } from '../../lib/prisma-errors';
 import type { Event } from '../../generated/prisma/client';
-
-/** Fields an admin supplies when creating an event. */
-export interface CreateEventInput {
-  code: string;
-  name: string;
-  subtitle?: string | null;
-  category: Event['category'];
-  startsAt: string;
-  price: number;
-  seatsAvailable: number;
-  venue: string;
-  city: string;
-  imageUrl?: string | null;
-  description?: string | null;
-  featured?: boolean;
-}
+import type { CreateEventInput } from './events.schemas';
 
 /** An event as sent to clients: price as a plain number instead of a Decimal. */
 export type EventResponse = Omit<Event, 'price'> & { price: number };

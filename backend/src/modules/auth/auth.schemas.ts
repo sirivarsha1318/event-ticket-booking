@@ -1,11 +1,5 @@
 import { z } from 'zod';
-
-/** A string field that must be present and not just spaces. */
-const requiredText = (label: string) =>
-  z
-    .string({ error: `${label} is required` })
-    .trim()
-    .min(1, `${label} is required`);
+import { requiredText } from '../../lib/validation';
 
 /** Rules for POST /api/auth/register. */
 export const registerSchema = z.object({
