@@ -52,4 +52,73 @@ describe('GET /api/events', () => {
     expect(res.status).toBe(200);
     expect(ids(res.body.events)).toEqual([tomorrow.id, inTwoDays.id, inThreeDays.id]);
   });
+
+  it('returns each event with the documented fields and price as a JSON number', async () => {
+    const event = await insertEvent({
+      code: 'QE-0001',
+      name: 'The Weeknd',
+      category: 'CONCERT',
+      startsAt: daysFromNow(10),
+      price: 49.5,
+      seatsAvailable: 240,
+      venue: 'SoFi Stadium',
+      city: 'Los Angeles',
+    });
+    const { token } = await createUserWithToken('USER');
+
+    const res = await request(app).get('/api/events').set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.events[0]).toMatchObject({
+      id: event.id,
+      code: 'QE-0001',
+      name: 'The Weeknd',
+      category: 'CONCERT',
+      startsAt: daysFromNow(10).toISOString(),
+      price: 49.5,
+      seatsAvailable: 240,
+      venue: 'SoFi Stadium',
+      city: 'Los Angeles',
+    });
+    // Check the raw JSON too: the price must be a number, not the string "49.5".
+    expect(res.text).toContain('"price":49.5');
+  });
+
+  it('includes sold-out events with seatsAvailable 0', async () => {
+    const soldOut = await insertEvent({ startsAt: daysFromNow(5), seatsAvailable: 0 });
+    const { token } = await createUserWithToken('USER');
+
+    const res = await request(app).get('/api/events').set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.events).toHaveLength(1);
+    expect(res.body.events[0]).toMatchObject({ id: soldOut.id, seatsAvailable: 0 });
+  });
+
+  it('returns 200 with { events: [] } when there are only past events', async () => {
+    await insertEvent({ startsAt: daysFromNow(-1) });
+    await insertEvent({ startsAt: daysFromNow(-30) });
+    const { token } = await createUserWithToken('USER');
+
+    const res = await request(app).get('/api/events').set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ events: [] });
+  });
+
+  it('returns the same ordered list to regular users and admins', async () => {
+    await insertEvent({ startsAt: daysFromNow(3) });
+    await insertEvent({ startsAt: daysFromNow(1) });
+    await insertEvent({ startsAt: daysFromNow(2), seatsAvailable: 0 });
+    const { token: userToken } = await createUserWithToken('USER');
+    const { token: adminToken } = await createUserWithToken('ADMIN');
+
+    const asUser = await request(app).get('/api/events').set('Authorization', `Bearer ${userToken}`);
+    const asAdmin = await request(app).get('/api/events').set('Authorization', `Bearer ${adminToken}`);
+
+    expect(asUser.status).toBe(200);
+    expect(asAdmin.status).toBe(200);
+    expect(asUser.body.events).toHaveLength(3);
+    expect(asAdmin.body.events).toEqual(asUser.body.events);
+  });
 });
