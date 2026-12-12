@@ -19,3 +19,21 @@ export async function searchEvents(_req: Request, res: Response): Promise<void> 
   const events = await eventsService.searchEvents(res.locals.query as SearchEventsQuery);
   res.status(200).json({ events });
 }
+
+/** PUT /api/events/:id (admin only) */
+export async function updateEvent(req: Request<{ id: string }>, res: Response): Promise<void> {
+  const event = await eventsService.updateEvent(req.params.id, req.body);
+  res.status(200).json({ event });
+}
+
+/** DELETE /api/events/:id (admin only) */
+export async function deleteEvent(req: Request<{ id: string }>, res: Response): Promise<void> {
+  await eventsService.deleteEvent(req.params.id);
+  res.status(204).send();
+}
+
+/** POST /api/events/:id/add-seats (admin only) */
+export async function addSeats(req: Request<{ id: string }>, res: Response): Promise<void> {
+  const event = await eventsService.addSeats(req.params.id, req.body.seats);
+  res.status(200).json({ event });
+}

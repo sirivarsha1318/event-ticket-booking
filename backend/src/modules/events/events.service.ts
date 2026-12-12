@@ -1,9 +1,9 @@
 import { prisma } from '../../lib/prisma';
 import { clock } from '../../lib/clock';
-import { ConflictError } from '../../lib/errors';
+import { ConflictError, NotFoundError } from '../../lib/errors';
 import { isUniqueConstraintError } from '../../lib/prisma-errors';
 import type { Event, Prisma } from '../../generated/prisma/client';
-import type { CreateEventInput, SearchEventsQuery } from './events.schemas';
+import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.schemas';
 
 /** An event as sent to clients: price as a plain number instead of a Decimal. */
 export type EventResponse = Omit<Event, 'price'> & { price: number };
@@ -14,6 +14,7 @@ export function toEventResponse(event: Event): EventResponse {
 }
 
 const DUPLICATE_CODE_MESSAGE = 'An event with this code already exists';
+const NOT_FOUND_MESSAGE = 'Event not found';
 
 /** Event codes are stored trimmed and uppercase, so comparisons ignore case and spaces. */
 export function normaliseEventCode(code: string): string {
@@ -85,4 +86,66 @@ export async function searchEvents(filters: SearchEventsQuery): Promise<EventRes
   });
 
   return events.map(toEventResponse);
+}
+
+/** Loads an event or throws 404. */
+async function findEventOrThrow(id: string): Promise<Event> {
+  const event = await prisma.event.findUnique({ where: { id } });
+  if (!event) {
+    throw new NotFoundError(NOT_FOUND_MESSAGE);
+  }
+  return event;
+}
+
+/** Updates only the fields given. Changing the code to another event's code is a 409. */
+export async function updateEvent(id: string, input: UpdateEventInput): Promise<EventResponse> {
+  await findEventOrThrow(id);
+
+  const code = input.code === undefined ? undefined : normaliseEventCode(input.code);
+  if (code) {
+    const clash = await prisma.event.findFirst({ where: { code, NOT: { id } } });
+    if (clash) {
+      throw new ConflictError(DUPLICATE_CODE_MESSAGE);
+    }
+  }
+
+  try {
+    const event = await prisma.event.update({
+      where: { id },
+      data: {
+        ...input,
+        ...(code !== undefined ? { code } : {}),
+        ...(input.startsAt !== undefined ? { startsAt: new Date(input.startsAt) } : {}),
+      },
+    });
+    return toEventResponse(event);
+  } catch (err) {
+    if (isUniqueConstraintError(err)) {
+      throw new ConflictError(DUPLICATE_CODE_MESSAGE);
+    }
+    throw err;
+  }
+}
+
+/** Deletes an event. Events with any bookings are kept, to preserve booking history. */
+export async function deleteEvent(id: string): Promise<void> {
+  await findEventOrThrow(id);
+
+  const bookings = await prisma.booking.count({ where: { eventId: id } });
+  if (bookings > 0) {
+    throw new ConflictError('This event has bookings and cannot be deleted');
+  }
+
+  await prisma.event.delete({ where: { id } });
+}
+
+/** Adds seats atomically (increment in the database, safe under concurrent requests). */
+export async function addSeats(id: string, seats: number): Promise<EventResponse> {
+  await findEventOrThrow(id);
+
+  const event = await prisma.event.update({
+    where: { id },
+    data: { seatsAvailable: { increment: seats } },
+  });
+  return toEventResponse(event);
 }

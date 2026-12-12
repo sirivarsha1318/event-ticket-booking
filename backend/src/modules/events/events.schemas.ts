@@ -57,6 +57,20 @@ export const createEventSchema = z.object({
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
+/** Rules for PUT /api/events/:id: same rules, but every field is optional. */
+export const updateEventSchema = createEventSchema.partial();
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+/** Rules for POST /api/events/:id/add-seats. */
+export const addSeatsSchema = z.object({
+  seats: requiredNumber('Seats')
+    .int('Seats must be a whole number')
+    .min(1, 'Seats must be at least 1'),
+});
+
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
+
 // ---------- GET /api/events/search ----------
 
 /** Query-string values arrive as text; treat empty values as "not given". */

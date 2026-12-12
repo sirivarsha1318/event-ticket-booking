@@ -39,3 +39,10 @@ export class ForbiddenError extends AppError {
     super(403, message);
   }
 }
+
+/** 404: the requested resource does not exist. */
+export class NotFoundError extends AppError {
+  constructor(message: string) {
+    super(404, message);
+  }
+}
